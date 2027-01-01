@@ -123,16 +123,6 @@ button,input,textarea{font:inherit; color:inherit}
 .btn-sm:hover{box-shadow:5px 5px 0 var(--sky-deep)}
 .btn-short{display:none}
 
-/* ---------- Ticker ---------- */
-.ticker{background:var(--ink); color:var(--cream); overflow:clip; border-bottom:1px solid var(--ink)}
-.ticker-track{
-  display:flex; align-items:center; gap:26px; width:max-content; padding:8px 0;
-  font-family:var(--font-mono); font-size:10.5px; letter-spacing:.16em; white-space:nowrap;
-  animation:tickerMove 38s linear infinite;
-}
-.ticker-track span:nth-child(2n){color:var(--sky)}
-@keyframes tickerMove{to{transform:translateX(-50%)}}
-
 /* ---------- Header ---------- */
 .site-header{
   position:sticky; top:0; z-index:60; display:flex; align-items:center; gap:24px;
@@ -186,10 +176,10 @@ button,input,textarea{font:inherit; color:inherit}
 }
 .ht-dot{color:var(--coral); text-shadow:3px 3px 0 var(--ink)}
 .hero-ko{
-  margin:0 0 12px; font-family:var(--font-hand); font-weight:700; font-size:clamp(23px, 2.5vw, 31px);
-  line-height:1.28; color:var(--ink); word-break:keep-all;
+  margin:0 0 18px; font-family:var(--font-hand); font-weight:700; font-size:clamp(23px, 2.5vw, 31px);
+  line-height:1.72; letter-spacing:.02em; word-spacing:.08em; color:var(--ink); word-break:keep-all; text-wrap:balance;
 }
-.hero-ko b{padding:0 4px; background:linear-gradient(transparent 58%, var(--yellow) 58% 94%, transparent 94%)}
+.hero-ko b{padding:0 5px; margin:0 1px 0 0; border-radius:3px; background:linear-gradient(transparent 58%, var(--yellow) 58% 94%, transparent 94%)}
 .hero-desc{max-width:470px; margin:0 0 22px; font-size:14.5px; line-height:1.75; color:#1F333F; word-break:keep-all}
 .hero-cta{display:flex; flex-wrap:wrap; gap:11px}
 .hero-tags{list-style:none; display:flex; flex-wrap:wrap; gap:7px; margin:24px 0 0; padding:0}
@@ -244,17 +234,6 @@ button,input,textarea{font:inherit; color:inherit}
 }
 .hero-scroll i{font-style:normal; animation:bob 1.6s ease-in-out infinite}
 @keyframes bob{0%,100%{transform:translateY(0)}50%{transform:translateY(4px)}}
-
-/* ---------- Marquee ---------- */
-.marquee{background:var(--yellow); border-bottom:2px solid var(--ink); overflow:clip}
-.marquee-track{
-  display:flex; align-items:center; gap:26px; width:max-content; padding:11px 0;
-  animation:marqueeMove 42s linear infinite;
-}
-.marquee-track span{font-family:var(--font-display); font-weight:800; font-size:21px; letter-spacing:-.01em; white-space:nowrap; font-variation-settings:"opsz" 90,"SOFT" 100}
-.marquee-track span.outline{color:transparent; -webkit-text-stroke:1.1px var(--ink)}
-.marquee-track b{color:var(--coral); font-size:17px; line-height:1}
-@keyframes marqueeMove{to{transform:translateX(-50%)}}
 
 /* ---------- Section heads ---------- */
 .sec-head{display:flex; align-items:flex-end; justify-content:space-between; gap:30px; margin-bottom:30px}
@@ -702,7 +681,6 @@ button,input,textarea{font:inherit; color:inherit}
 }
 @media (max-width: 760px){
   .wrap{width:calc(100% - 28px)}
-  .ticker-track{padding:6px 0; font-size:9px; gap:18px}
   .site-header{position:static; gap:10px; padding:8px 12px}
   .brand{gap:7px}
   .site-header .brand-icon{width:26px; height:26px; border-radius:7px}
@@ -731,17 +709,12 @@ button,input,textarea{font:inherit; color:inherit}
   .hero-stamp-bot{font-size:5.5px}
   .hero-star{width:30px; left:4px; top:12px}
   .hero-heart{width:26px; right:8px; bottom:6px}
-  .hero-ko{order:4; margin:8px 0 0; font-size:21px; line-height:1.25}
-  .hero-ko br{display:none}
+  .hero-ko{order:4; margin:20px 0 0; font-size:21px; line-height:1.7}
   .hero-desc{order:5; display:none}
-  .hero-cta{order:6; margin-top:9px; justify-content:center; gap:8px; width:100%}
+  .hero-cta{order:6; margin-top:20px; justify-content:center; gap:9px; width:100%}
   .hero-cta .btn{padding:12px 16px; font-size:13px}
   .btn-lg{padding:13px 18px; font-size:13.5px}
   .hero-tags{display:none}
-
-  .marquee-track{padding:8px 0; gap:18px}
-  .marquee-track span{font-size:16px}
-  .marquee-track b{font-size:13px}
 
   /* profile */
   .profile{padding:16px 0 40px}
@@ -873,7 +846,7 @@ button,input,textarea{font:inherit; color:inherit}
 /* motion preferences */
 @media (prefers-reduced-motion: reduce){
   html{scroll-behavior:auto}
-  .ticker-track,.marquee-track,.hero-scroll i{animation:none}
+  .hero-scroll i{animation:none}
   .diary-card,.btn,.chip,.sticker-btn{transition:none}
   .modal,.toast{animation:none}
 }
@@ -931,16 +904,17 @@ body.is-admin .diary-mood{margin-right:72px}
 .view-diary .diary{padding-top:22px}
 .back-home{flex-shrink:0; text-decoration:none}
 
-/* ---------- hero v2 (compact so the home calendar peeks in) ---------- */
-.hero-inner{min-height:0; padding:14px 0 24px}
-.hero-visual{min-height:332px}
+/* ---------- hero v2 (하늘색 표지를 세로로 시원하게 — 여백·줄간격 넉넉히) ---------- */
+.hero-inner{min-height:0; padding:36px 0 58px}
+.hero-visual{min-height:344px}
 .hero-blob{width:352px; height:352px}
 .cover-card{width:min(296px, 100%)}
-.hero-title{font-size:clamp(54px, 6.5vw, 86px); margin:12px 0 12px}
-.hero-ko{font-size:clamp(22px, 2.2vw, 28px)}
-.hero-desc{margin-bottom:18px}
-.hero-cta{gap:10px}
+.hero-title{font-size:clamp(54px, 6.5vw, 86px); margin:18px 0 16px}
+.hero-ko{font-size:clamp(22px, 2.2vw, 28px); line-height:1.72; letter-spacing:.02em; word-spacing:.08em}
+.hero-desc{margin-bottom:24px}
+.hero-cta{gap:12px}
 .hero-cta .btn-lg{padding:14px 22px; font-size:14.5px}
+.hero-tags{margin-top:28px}
 
 /* ---------- calendar (home) ---------- */
 .cal-sec{position:relative; overflow:clip; padding:28px 0 58px; background-color:var(--cream); background-image:url('assets/img/paper-fiber.png'); background-repeat:repeat}
@@ -1053,9 +1027,9 @@ body.is-admin .diary-mood{margin-right:72px}
   .diary-list{grid-template-columns:repeat(2, minmax(0,1fr)); gap:38px 26px}
 }
 @media (max-width: 900px){
-  .hero-inner{display:flex; flex-direction:column; align-items:center; text-align:center; gap:0; padding:10px 0 18px; min-height:0}
-  .hero-visual{min-height:0; padding:2px 0 0}
-  .hero-desc{margin-bottom:14px}
+  .hero-inner{display:flex; flex-direction:column; align-items:center; text-align:center; gap:0; padding:26px 0 36px; min-height:0}
+  .hero-visual{min-height:0; padding:8px 0 4px}
+  .hero-desc{margin-bottom:16px}
   .hero-cta{justify-content:center}
 }
 @media (max-width: 760px){
@@ -1075,9 +1049,9 @@ body.is-admin .diary-mood{margin-right:72px}
   .view-howto .profile{padding-top:18px}
   .view-diary .diary{padding-top:14px}
 
-  .hero-inner{padding:8px 0 16px}
-  .hero-title{font-size:clamp(42px, 12.5vw, 56px); margin:2px 0 4px}
-  .hero-visual{padding:0}
+  .hero-inner{padding:22px 0 32px}
+  .hero-title{font-size:clamp(42px, 12.5vw, 56px); margin:0 0 8px}
+  .hero-visual{padding:8px 0 4px}
   .hero-blob{width:198px; height:198px; box-shadow:7px 8px 0 rgba(30,36,43,.85); transform:translate(-44%,-52%) rotate(-8deg)}
   .cover-card{width:min(190px, 54vw); padding:7px 7px 6px; box-shadow:5px 6px 0 var(--ink); transform:rotate(1.8deg)}
   .cover-card .tape{top:-9px; width:70px; height:18px}
@@ -1089,8 +1063,8 @@ body.is-admin .diary-mood{margin-right:72px}
   .hero-stamp-bot{display:none}
   .hero-star{width:24px; left:4px; top:8px}
   .hero-heart{width:22px; right:8px; bottom:4px}
-  .hero-ko{font-size:20px; margin:6px 0 0}
-  .hero-cta{margin-top:8px; gap:7px}
+  .hero-ko{font-size:clamp(19px, 5.2vw, 21px); margin:20px 0 0; line-height:1.72; letter-spacing:.01em; word-spacing:.06em}
+  .hero-cta{margin-top:20px; gap:9px}
   .hero-cta .btn{padding:11px 13px; font-size:12.5px; box-shadow:3px 3px 0 var(--ink)}
   .hero-cta .btn-ink{box-shadow:3px 3px 0 var(--sky-deep)}
   .hero-cta .btn-coral{box-shadow:3px 3px 0 var(--ink)}
@@ -1244,77 +1218,37 @@ body.is-admin .diary-mood{margin-right:72px}
   .today-date-badge{position:absolute; right:4px; bottom:4px; margin:0}
 }
 
-/* ---------- 상단 프로필: 왼쪽 최신 일기 사진 콜라주 + 오른쪽 단비 미니 프로필 ---------- */
-.today-profile{grid-area:profile; display:grid; grid-template-columns:minmax(0,250px) minmax(0,1fr); align-items:center; column-gap:32px; min-width:0}
+/* ---------- 상단 프로필: 왼쪽 최신 일기 사진(장식 없이 단정하게) + 오른쪽 단비 미니 프로필(사각 박스 없이) ---------- */
+.today-profile{grid-area:profile; display:grid; grid-template-columns:minmax(0,238px) minmax(0,1fr); align-items:center; column-gap:38px; min-width:0}
+.notice-b{position:relative; display:flex; align-items:center; justify-content:center; min-width:0}
+.today-photo{width:100%; max-width:238px; margin:0}
+.today-photo img{
+  display:block; width:100%; height:auto; aspect-ratio:4/5; object-fit:cover; object-position:center 20%;
+  border:3px solid #FFFDF7; border-radius:12px; background:#FFFDF7;
+  box-shadow:0 0 0 1.5px rgba(30,36,43,.22), 0 7px 16px rgba(30,36,43,.16);
+}
+/* 사진 있는 일기가 아직 없을 때의 대체 누끼(st-09) */
+.today-photo.is-sticker img{
+  aspect-ratio:auto; height:auto; object-fit:initial; border:0; border-radius:0; background:none;
+  box-shadow:none; filter:drop-shadow(0 4px 3px rgba(30,36,43,.28));
+}
+/* 프로필은 테두리·배경·그림자·테이프 없이 줄노트 위에 바로 얹힌 글씨만 */
 .today-profile-card{
-  position:relative; align-self:stretch; display:flex; flex-direction:column; justify-content:center; min-width:0;
-  padding:28px 34px 24px; color:var(--ink);
-  background-color:#FFFEF9; background-image:url('assets/img/paper-grain.png'); background-size:200px 200px;
-  border:2px solid var(--ink); border-radius:6px 10px 8px 12px;
-  box-shadow:5px 6px 0 rgba(79,169,210,.55); transform:rotate(.35deg);
+  position:relative; min-width:0; padding:0; color:var(--ink);
+  background:none; border:0; border-radius:0; box-shadow:none; transform:none;
 }
-.tp-tape{
-  position:absolute; z-index:2; top:-11px; left:30px; width:92px; height:22px; transform:rotate(-3deg); pointer-events:none;
-  background-color:var(--yellow);
-  background-image:repeating-linear-gradient(45deg, rgba(255,255,255,.5) 0 4px, transparent 4px 8px);
-  clip-path:polygon(2% 8%, 8% 0, 20% 6%, 32% 1%, 46% 7%, 60% 1%, 74% 7%, 88% 2%, 98% 10%, 94% 30%, 100% 52%, 95% 74%, 100% 94%, 88% 98%, 74% 93%, 60% 100%, 46% 94%, 32% 100%, 18% 93%, 6% 99%, 0 86%, 4% 66%, 0 46%, 5% 28%);
-}
-.tp-overline{margin:0 0 18px; font-size:10px; letter-spacing:.16em; color:var(--muted)}
-.tp-list{display:grid; grid-template-columns:repeat(2, minmax(0,1fr)); gap:20px 34px; margin:0}
-.tp-row{display:flex; flex-direction:column; align-items:flex-start; gap:5px; min-width:0; padding-bottom:12px; border-bottom:1.5px dashed rgba(104,119,132,.34)}
-.tp-row:nth-last-child(-n+2){padding-bottom:2px; border-bottom:0}
+.tp-list{display:grid; grid-template-columns:repeat(2, minmax(0,1fr)); gap:24px 44px; margin:0}
+.tp-row{display:flex; flex-direction:column; align-items:flex-start; gap:9px; min-width:0}
 .tp-lab{
-  display:inline-block; padding:3px 11px 4px; border-radius:3px; background:var(--yellow); color:var(--ink);
-  font-family:var(--font-mono); font-size:11px; letter-spacing:.1em; box-shadow:1.5px 1.5px 0 rgba(30,36,43,.32); transform:rotate(-1deg);
+  display:inline-block; padding:4px 13px 5px; border-radius:4px; background:var(--yellow); color:var(--ink); white-space:nowrap;
+  font-family:var(--font-mono); font-size:15px; letter-spacing:.08em; line-height:1.2;
+  box-shadow:1.5px 1.5px 0 rgba(30,36,43,.28); transform:rotate(-1deg);
 }
 .tp-row:nth-child(1) .tp-lab{background:var(--pink)}
 .tp-row:nth-child(2) .tp-lab{background:var(--sky)}
 .tp-row:nth-child(3) .tp-lab{background:var(--yellow)}
 .tp-row:nth-child(4) .tp-lab{background:var(--mint)}
-.tp-val{margin:0; font-family:var(--font-hand); font-weight:700; font-size:38px; line-height:1.05; color:var(--ink); white-space:nowrap}
-
-/* ---------- 왼쪽 콜라주 프레임 (찢은 차콜 종이 + 줄노트 + 최신 일기 사진) ---------- */
-.notice-b{position:relative; display:flex; align-items:center; justify-content:center; min-width:0; padding:6px 0}
-.collage-stage{position:relative; width:100%; max-width:250px; aspect-ratio:1/1.14}
-.torn{position:absolute; display:block; background-image:url('assets/img/paper-grain.png'); background-size:160px 160px}
-.torn-1{
-  inset:4% 10% 8% 1%; transform:rotate(-5deg); background-color:#3E4852;
-  clip-path:polygon(4% 6%, 12% 1%, 22% 6%, 33% 2%, 45% 7%, 57% 2%, 69% 6%, 81% 1%, 91% 6%, 98% 16%, 94% 28%, 100% 40%, 95% 53%, 100% 66%, 94% 78%, 99% 90%, 90% 97%, 78% 93%, 66% 99%, 54% 94%, 42% 99%, 30% 93%, 18% 98%, 7% 93%, 1% 82%, 5% 70%, 0 58%, 6% 46%, 0 34%, 6% 22%);
-}
-.torn-2{
-  inset:10% 1% 4% 10%; transform:rotate(3.5deg); background-color:#2A323B;
-  clip-path:polygon(6% 4%, 18% 8%, 30% 2%, 42% 7%, 55% 1%, 67% 6%, 80% 2%, 92% 7%, 98% 20%, 93% 33%, 99% 46%, 94% 60%, 99% 74%, 93% 86%, 96% 96%, 84% 99%, 72% 94%, 60% 100%, 47% 94%, 34% 99%, 22% 94%, 10% 99%, 2% 90%, 6% 78%, 0 66%, 5% 52%, 0 40%, 6% 26%);
-}
-.collage-lines{
-  position:absolute; z-index:2; inset:16% 11% 8% 11%; transform:rotate(-2deg);
-  background-color:#FFFDF6;
-  background-image:repeating-linear-gradient(180deg, transparent 0 29px, rgba(131,199,230,.5) 29px 30.6px);
-  clip-path:polygon(3% 3%, 14% 0, 26% 4%, 39% 0, 52% 4%, 66% 1%, 80% 5%, 93% 1%, 98% 12%, 95% 26%, 100% 40%, 96% 55%, 100% 70%, 96% 84%, 90% 96%, 78% 100%, 65% 96%, 52% 100%, 39% 96%, 26% 100%, 14% 95%, 4% 98%, 0 86%, 4% 72%, 0 58%, 5% 44%, 0 30%, 5% 16%);
-}
-.collage-photo{position:absolute; z-index:3; left:50%; top:47%; width:68%; margin:0; transform:translate(-50%,-50%) rotate(-2deg)}
-.collage-photo img{
-  display:block; width:100%; height:auto; aspect-ratio:4/5; object-fit:cover; object-position:center 20%;
-  border:5px solid #FFFDF7; border-radius:5px; background:#FFFDF7;
-  box-shadow:0 5px 9px rgba(30,36,43,.38);
-}
-/* 사진 있는 일기가 아직 없을 때의 대체 누끼(st-09) */
-.collage-photo.is-sticker img{
-  aspect-ratio:auto; height:auto; object-fit:initial; border:0; border-radius:0; background:none;
-  box-shadow:none; filter:drop-shadow(0 4px 2px rgba(30,36,43,.35));
-}
-.stk{position:absolute; z-index:4; pointer-events:none; overflow:visible; filter:drop-shadow(0 2px 1px rgba(30,36,43,.3))}
-.stk-heart.h-1{width:25%; right:-4%; top:1%; transform:rotate(14deg)}
-.stk-heart.h-2{width:22%; left:-2%; bottom:11%; transform:rotate(-17deg)}
-.star-y{width:24%; left:-3%; top:32%; transform:rotate(-14deg)}
-.star-p{width:23%; right:-1%; bottom:24%; transform:rotate(11deg)}
-.sp{width:3.4%}
-.sp path{fill:currentColor}
-.sp-1{top:15%; left:21%; width:4.4%; color:#F2543F}
-.sp-2{top:9%; right:24%; width:3.4%; color:#4FA9D2}
-.sp-3{top:46%; right:5%; width:3%; color:#F0A0DE}
-.sp-4{bottom:20%; left:31%; width:3.8%; color:#B79BE8}
-.sp-5{bottom:7%; right:21%; width:3.1%; color:#F2543F}
-.sp-6{top:63%; left:10%; width:2.8%; color:#4FA9D2}
+.tp-val{margin:0; font-family:var(--font-hand); font-weight:700; font-size:clamp(48px, 4.5vw, 58px); line-height:1; color:var(--ink); white-space:nowrap}
 
 /* ---------- 오늘 할일 & 오늘 상태: 찢은 메모 + 마스킹 테이프 ---------- */
 .notice-c{grid-area:board; position:relative; display:flex; align-items:stretch; min-width:0; filter:drop-shadow(6px 7px 0 rgba(79,169,210,.6))}
@@ -1337,6 +1271,16 @@ body.is-admin .diary-mood{margin-right:72px}
 .today-body{flex:1; display:flex; flex-direction:column}
 .today-loading{margin:6px 0 10px; padding:18px 12px; border:1.5px dashed #B9CFDC; border-radius:10px; text-align:center; font-family:var(--font-hand); font-weight:700; font-size:20px; line-height:1.35; color:var(--ink-2)}
 .today-loading small{display:block; margin-top:2px; font-family:var(--font-body); font-weight:400; font-size:11px; color:var(--muted)}
+
+/* 오늘 할일: 헤더(완료 배지) + 체크리스트 전체를 감싸는 사각 박스 — 오늘 상태 카드와 톤 통일 */
+.today-todos{
+  padding:14px 16px 12px; margin-bottom:14px;
+  border:2px solid var(--ink); border-radius:12px;
+  background:rgba(255,255,255,.82);
+  box-shadow:2px 3px 0 rgba(30,36,43,.08);
+}
+.today-todos .today-sub-head{margin-bottom:6px}
+.today-todos .today-todo-list{margin-bottom:0}
 
 .today-sub-head{display:flex; align-items:center; justify-content:space-between; gap:8px; margin-bottom:3px}
 .today-sub-title{margin:0; display:flex; align-items:center; gap:5px; font-family:var(--font-hand); font-weight:700; font-size:22px; line-height:1.15; letter-spacing:-.01em}
@@ -1432,8 +1376,9 @@ button.todo-box:active{transform:none}
   .today-layout{row-gap:12px}
   .today-kicker{margin-bottom:5px}
   .today-underline{margin:4px 0 8px 2px}
-  .today-profile{grid-template-columns:minmax(0,236px) minmax(0,1fr); column-gap:30px}
-  .collage-stage{max-width:236px}
+  .today-profile{grid-template-columns:minmax(0,238px) minmax(0,1fr); column-gap:38px}
+  .today-photo{max-width:238px}
+  .today-todos{margin-bottom:0}
   .today-body{display:grid; grid-template-columns:minmax(0,.92fr) minmax(0,1.08fr); column-gap:30px; align-items:start}
   .today-body > .today-todos{grid-column:1}
   .today-body > .today-moods{grid-column:2}
@@ -1443,13 +1388,12 @@ button.todo-box:active{transform:none}
 
 @media (max-width: 1060px){
   .today-layout{row-gap:16px}
-  .today-profile{grid-template-columns:minmax(0,226px) minmax(0,1fr); column-gap:26px}
+  .today-profile{grid-template-columns:minmax(0,214px) minmax(0,1fr); column-gap:26px}
   .notice-b{padding:0}
-  .collage-stage{max-width:226px}
-  .today-profile-card{padding:22px 26px 18px}
-  .tp-overline{margin-bottom:12px}
-  .tp-list{gap:14px 24px}
-  .tp-val{font-size:30px}
+  .today-photo{max-width:214px}
+  .tp-list{gap:16px 26px}
+  .tp-lab{font-size:clamp(12px, 1.9vw, 15px); padding:3px 10px 4px}
+  .tp-val{font-size:clamp(30px, 4.2vw, 46px)}
 }
 @media (max-width: 900px){
   .notice{padding:26px 0 36px}
@@ -1479,19 +1423,15 @@ button.todo-box:active{transform:none}
   .tdb-lab{padding:2px 6px; font-size:7px; border-radius:5px}
   .tdb-date{font-size:18.5px}
   .notice-b{padding:0}
-  .collage-stage{width:100%; max-width:148px; aspect-ratio:1/1.14}
-  .collage-photo{width:68%}
-  .collage-photo img{border-width:3px; border-radius:3px; box-shadow:0 3px 5px rgba(30,36,43,.36)}
-  .today-profile{grid-template-columns:minmax(0,148px) minmax(0,1fr); column-gap:10px; align-items:center}
-  .today-profile-card{padding:13px 9px 9px; border-radius:5px 8px 6px 9px; box-shadow:3px 4px 0 rgba(79,169,210,.55); transform:rotate(.3deg)}
-  .tp-tape{top:-7px; left:16px; width:46px; height:12px}
-  .tp-overline{margin-bottom:6px; font-size:6px; letter-spacing:.1em}
+  .today-profile{grid-template-columns:minmax(0,clamp(96px, 32.5vw, 130px)) minmax(0,1fr); column-gap:12px; align-items:center}
+  .today-photo{max-width:none}
+  .today-photo img{border-width:2.5px; border-radius:10px; box-shadow:0 0 0 1px rgba(30,36,43,.2), 0 4px 9px rgba(30,36,43,.15)}
+  .today-profile-card{padding:0}
   .tp-list{grid-template-columns:minmax(0,1fr); gap:0}
-  .tp-row{flex-direction:row; align-items:baseline; gap:5px; padding:4px 0 3px; border-bottom:1px dashed rgba(104,119,132,.34)}
-  .tp-row:nth-last-child(-n+2){padding-bottom:3px; border-bottom:1px dashed rgba(104,119,132,.34)}
+  .tp-row{flex-direction:row; align-items:baseline; gap:7px; padding:5px 0 4px; border-bottom:1px dashed rgba(104,119,132,.34)}
   .tp-row:last-child{padding-bottom:0; border-bottom:0}
-  .tp-lab{flex-shrink:0; font-size:6.5px; letter-spacing:.02em; padding:1px 4px 2px; box-shadow:1px 1px 0 rgba(30,36,43,.3)}
-  .tp-val{font-size:15.5px; line-height:1.15}
+  .tp-lab{flex-shrink:0; font-size:clamp(10.5px, 2.85vw, 12.5px); letter-spacing:.01em; padding:2px 6px 3px; box-shadow:1px 1px 0 rgba(30,36,43,.26)}
+  .tp-val{font-size:clamp(20px, 6.1vw, 26px); line-height:1.1}
   .notice-c{filter:drop-shadow(4px 5px 0 rgba(79,169,210,.6))}
   .tc-tape{top:-7px; left:20px; width:64px; height:16px}
   .today-card{padding:11px 11px 7px}
@@ -1500,6 +1440,8 @@ button.todo-box:active{transform:none}
   .tc-title{font-size:20px}
   .today-edit-btn{padding:6px 9px; font-size:10px; box-shadow:2px 2px 0 var(--coral)}
   .today-sub-head{margin-bottom:0}
+  .today-todos{padding:9px 10px 8px; border-width:1.5px; border-radius:10px; box-shadow:2px 2px 0 rgba(30,36,43,.08)}
+  .today-todos .today-sub-head{margin-bottom:4px}
   .today-sub-title{font-size:18px}
   .today-sub-title > span{font-size:12px}
   .today-todo-count{font-size:7px; padding:1px 5px}
@@ -1528,13 +1470,11 @@ button.todo-box:active{transform:none}
   .todo-edit-row input[type=text]{font-size:12.5px; padding:8px 9px}
 }
 
-/* 아주 좁은 폰(≤370px): 오늘 단비는 프로필 — 사진·라벨을 줄여 좌우 2열 유지 */
-@media (max-width: 370px){
-  .today-profile{grid-template-columns:minmax(0,120px) minmax(0,1fr); column-gap:8px}
-  .collage-stage{max-width:120px}
-  .today-profile-card{padding:11px 7px 8px}
-  .tp-overline{display:none}
-  .tp-row{gap:4px}
-  .tp-lab{font-size:6px; padding:1px 3px 1.5px}
-  .tp-val{font-size:14px}
+/* 아주 좁은 폰(≤350px): 오늘 단비는 프로필 — 사진·라벨·글씨를 줄여 좌우 2열 유지 */
+@media (max-width: 350px){
+  .today-profile{grid-template-columns:minmax(0,98px) minmax(0,1fr); column-gap:8px}
+  .today-photo{max-width:98px}
+  .tp-row{gap:5px; padding:4px 0 3px}
+  .tp-lab{font-size:9.5px; padding:2px 5px 2.5px}
+  .tp-val{font-size:19px}
 }
