@@ -733,10 +733,7 @@
           (fallback ? '<span class="today-todo-count mono">최근 기록 ' + formatDate(row.status_date) + '</span>' : '') +
         '</div>' +
         '<div class="today-status-grid">' + statusHtml + '</div>' +
-      '</section>' +
-      '<p class="today-foot mono">' + (admin
-        ? '* 체크박스를 누르면 오늘 할일 완료 체크 · ✎ 오늘 상태 수정에서 할일·상태를 모두 고칠 수 있어요.'
-        : '* 오늘의 단비는 단비 엄마만 고칠 수 있어요. (읽기 전용)') + '</p>';
+      '</section>';
   }
 
   async function reloadToday() {

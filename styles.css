@@ -1266,7 +1266,8 @@ body.is-admin .diary-mood{margin-right:72px}
   background-color:#FFFEF9; background-image:url('assets/img/paper-grain.png'); background-size:200px 200px;
   clip-path:polygon(0.8% 2%, 6% 0.6%, 13% 1.8%, 21% 0.5%, 29% 1.6%, 38% 0.4%, 47% 1.6%, 56% 0.5%, 65% 1.7%, 74% 0.4%, 83% 1.6%, 92% 0.6%, 99% 2%, 99.6% 10%, 98.8% 20%, 99.8% 31%, 99% 43%, 99.9% 55%, 99% 67%, 99.8% 79%, 99% 90%, 97.5% 98.4%, 90% 99.6%, 82% 98.4%, 73% 99.7%, 64% 98.4%, 55% 99.6%, 46% 98.5%, 37% 99.6%, 28% 98.4%, 19% 99.6%, 10% 98.6%, 2.2% 97.6%, 0.4% 90%, 1.2% 79%, 0.2% 67%, 1% 55%, 0.1% 43%, 1% 31%, 0.2% 20%, 1% 10%);
 }
-.tc-head{display:flex; align-items:flex-start; justify-content:space-between; gap:8px 10px; flex-wrap:wrap; margin-bottom:9px}
+.tc-head{display:flex; align-items:flex-start; justify-content:flex-end; gap:8px 10px; flex-wrap:wrap; margin-bottom:6px}
+.tc-head:has(#todayEditBtn[hidden]){display:none}
 .nc-overline{margin:0 0 4px; font-size:8.5px; letter-spacing:.12em; color:var(--muted)}
 .tc-title{margin:0; font-family:var(--font-hand); font-weight:700; font-size:29px; line-height:1.04; letter-spacing:-.01em}
 .today-edit-btn{margin-left:auto; padding:8px 12px; font-size:11.5px; font-family:var(--font-grotesk); box-shadow:3px 3px 0 var(--coral)}
@@ -1274,15 +1275,15 @@ body.is-admin .diary-mood{margin-right:72px}
 .today-loading{margin:6px 0 10px; padding:18px 12px; border:1.5px dashed #B9CFDC; border-radius:10px; text-align:center; font-family:var(--font-hand); font-weight:700; font-size:20px; line-height:1.35; color:var(--ink-2)}
 .today-loading small{display:block; margin-top:2px; font-family:var(--font-body); font-weight:400; font-size:11px; color:var(--muted)}
 
-/* 오늘 할일: 헤더(완료 배지) + 체크리스트 전체를 감싸는 사각 박스 — 오늘 상태 카드와 톤 통일 */
-.today-todos{
-  padding:14px 16px 12px; margin-bottom:14px;
+/* 오늘 할일: 헤더(완료 배지)는 지면 위에 두고(오늘 상태 헤더와 동일), 체크리스트 목록만 사각 박스로 감쌈 */
+.today-todos{padding:0; margin-bottom:14px; border:0; background:none; box-shadow:none}
+.today-todos .today-sub-head{margin-bottom:6px}
+.today-todos .today-todo-list{
+  margin-bottom:0; padding:9px 14px 10px;
   border:2px solid var(--ink); border-radius:12px;
   background:rgba(255,255,255,.82);
   box-shadow:2px 3px 0 rgba(30,36,43,.08);
 }
-.today-todos .today-sub-head{margin-bottom:6px}
-.today-todos .today-todo-list{margin-bottom:0}
 
 .today-sub-head{display:flex; align-items:center; justify-content:space-between; gap:8px; margin-bottom:3px}
 .today-sub-title{margin:0; display:flex; align-items:center; gap:5px; font-family:var(--font-hand); font-weight:700; font-size:22px; line-height:1.15; letter-spacing:-.01em}
@@ -1438,16 +1439,14 @@ button.todo-box:active{transform:none}
   .tc-tape{top:-7px; left:20px; width:64px; height:16px}
   .today-card{padding:11px 11px 7px}
   .tc-head{margin-bottom:4px; gap:5px}
-  .nc-overline{font-size:7px; margin-bottom:1px}
-  .tc-title{font-size:20px}
   .today-edit-btn{padding:6px 9px; font-size:10px; box-shadow:2px 2px 0 var(--coral)}
   .today-sub-head{margin-bottom:0}
-  .today-todos{padding:9px 10px 8px; border-width:1.5px; border-radius:10px; box-shadow:2px 2px 0 rgba(30,36,43,.08)}
   .today-todos .today-sub-head{margin-bottom:4px}
   .today-sub-title{font-size:18px}
   .today-sub-title > span{font-size:12px}
   .today-todo-count{font-size:7px; padding:1px 5px}
   .today-todo-list{margin-bottom:5px}
+  .today-todos .today-todo-list{padding:6px 9px 7px; border-width:1.5px; border-radius:10px; box-shadow:2px 2px 0 rgba(30,36,43,.08)}
   .today-todo{padding:2px 1px; gap:6px; font-size:15px}
   .todo-box{width:16px; height:16px; font-size:10px; border-radius:4px 6px 5px 4px / 6px 4px 5px 4px}
   .today-todo.is-empty{padding:7px; font-size:14px}
@@ -1479,4 +1478,34 @@ button.todo-box:active{transform:none}
   .tp-row{gap:5px; padding:4px 0 3px}
   .tp-lab{font-size:9.5px; padding:2px 5px 2.5px}
   .tp-val{font-size:19px}
+}
+
+/* =====================================================================
+   V10 — 노란색 포인트 통일 (관리자 버튼 · 'Danbi' 타이틀 · 히어로 CTA 2개)
+   ===================================================================== */
+
+/* 1) 헤더 관리자 버튼 — 노란 배경 (로그인 후 '로그아웃' 상태는 기존 하늘색 유지) */
+body:not(.is-admin) .admin-btn{background:var(--yellow); color:var(--ink); border-color:var(--ink)}
+body:not(.is-admin) .admin-btn:hover{background:#FFDF73}
+@media (min-width: 761px){
+  body:not(.is-admin) .admin-btn{box-shadow:3px 3px 0 var(--ink)}
+  body:not(.is-admin) .admin-btn:hover{box-shadow:5px 5px 0 var(--ink)}
+}
+
+/* 2) 히어로 타이틀 'Danbi' — 노란 채움 (잉크 외곽선·그림자는 그대로) */
+.ht-danbi{color:var(--yellow)}
+
+/* 3) 히어로 '단비 사용법' (기존 btn-ink) — 노란 배경 + 잉크 글자 */
+.hero-cta .hero-go-howto{background:var(--yellow); color:var(--ink); box-shadow:4px 4px 0 var(--ink)}
+.hero-cta .hero-go-howto:hover{background:#FFDF73; box-shadow:6px 6px 0 var(--ink)}
+
+/* 4) 히어로 '단비의 하루' (기존 btn-line) — 노란 배경 + 잉크 글자 */
+.hero-cta .hero-go-diary{background:var(--yellow); color:var(--ink); box-shadow:4px 4px 0 var(--ink)}
+.hero-cta .hero-go-diary:hover{background:#FFDF73; box-shadow:6px 6px 0 var(--ink)}
+
+@media (max-width: 760px){
+  .hero-cta .hero-go-howto,
+  .hero-cta .hero-go-diary{box-shadow:3px 3px 0 var(--ink)}
+  .hero-cta .hero-go-howto:hover,
+  .hero-cta .hero-go-diary:hover{box-shadow:5px 5px 0 var(--ink)}
 }
