@@ -584,7 +584,9 @@
   }
 
   /* ---------- 노란 띠지 (표지 아래) — 오늘 꼭 해야 되는 일 게시 ----------
-     형식: DEAR DANBI ⭐️ 디어단비 ⭐️ {⭐ important && !done 인 할일들...}
+     형식: DEAR DANBI ✦ 디어단비 ✦ {important && !done 인 할일들...}
+     구분 기호는 원래 디어단비 띠지의 코랄(#FF6B5E) 4각 다이아몬드를 인라인 SVG로 그려
+     기기별 이모지 글꼴 차이 없이 어느 화면에서나 같은 모양으로 보이게 함.
      두 겹(group 2개)으로 붙여 translateX(-50%) 무한 루프 → 끊김·툄 없음 */
   function marqueeTokens() {
     var todos = normalizeTodos(todayRow && todayRow.todos);
@@ -593,8 +595,10 @@
     return ['DEAR DANBI', '디어단비'].concat(important);
   }
 
+  var MARQUEE_SPARKLE_SVG = '<svg viewBox="0 0 24 24" focusable="false"><path d="M12 0C12.6 6.6 17.4 11.4 24 12C17.4 12.6 12.6 17.4 12 24C11.4 17.4 6.6 12.6 0 12C6.6 11.4 11.4 6.6 12 0Z"/></svg>';
+
   function marqueeSequenceHTML(tokens) {
-    var sep = '<b class="mq-sep" aria-hidden="true">⭐️</b>';
+    var sep = '<span class="mq-sep" aria-hidden="true">' + MARQUEE_SPARKLE_SVG + '</span>';
     return tokens.map(function (text, i) {
       var cls = 'mq-item' + (i === 0 ? ' is-brand' : (i === 1 ? ' is-ko' : ' is-todo'));
       return '<span class="' + cls + '">' + esc(text) + '</span>' + sep;
