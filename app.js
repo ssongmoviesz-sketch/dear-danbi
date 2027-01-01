@@ -428,6 +428,7 @@
       entriesError = '';
       renderDiary();
       renderCalendar();
+      renderTodayProfile();
       if (dayModalDate && !dayModal.hidden) renderDayModal();
       return true;
     } catch (e) {
@@ -435,6 +436,7 @@
         entriesError = '일기를 불러오지 못했어요.';
         renderDiary();
         renderCalendar();
+        renderTodayProfile();
       } else {
         showToast('일기를 새로 불러오지 못했어요. 잠시 후 다시 시도해 주세요.');
       }
@@ -571,27 +573,28 @@
     }
   });
 
-  /* ---------- today board (홈: 오늘 단비는 — 오늘의 단비 소개 · 할일 · 상태) ---------- */
+  /* ---------- today board (홈: 오늘 단비는 — 단비 프로필 · 할일 · 상태) ---------- */
   var STATUS_FIELDS = [
     { key: 'mood_label', slug: 'mood', label: '기분', emoji: '🥰' },
     { key: 'condition_label', slug: 'condition', label: '컨디션', emoji: '✨' },
     { key: 'appetite_label', slug: 'appetite', label: '식욕', emoji: '🍚' },
     { key: 'walk_label', slug: 'walk', label: '산책', emoji: '🐾' }
   ];
-  var DEFAULT_INTRO = '오늘의 단비 소개가 아직 없어요. 단비 엄마가 로그인해서 오늘 하루를 적어 주면 여기에 보여요.';
+
+  /* ---------- 단비 프로필 (생년월일 2024.5.25 · 만 나이 자동 계산 · 최신 일기 사진 연동) ---------- */
+  var DANBI_BIRTH = { year: 2024, month: 5, day: 25 };
+  var TODAY_FALLBACK_PHOTO = 'assets/stickers/st-09.png';
+  var TODAY_FALLBACK_ALT = '‘DEAR DANBI’ 글자와 함께 카메라를 빤히 바라보는 하얀 말티푸 단비 얼굴 누끼';
 
   var todayDateText = document.getElementById('todayDateText');
-  var todayIntroDate = document.getElementById('todayIntroDate');
-  var todayIntroEl = document.getElementById('todayIntro');
-  var todayIntroNote = document.getElementById('todayIntroNote');
+  var todayLatestPhoto = document.getElementById('todayLatestPhoto');
+  var todayProfileAge = document.getElementById('todayProfileAge');
   var todayBodyEl = document.getElementById('todayBody');
   var todayEditBtn = document.getElementById('todayEditBtn');
   var todayModal = document.getElementById('todayModal');
   var todayForm = document.getElementById('todayForm');
   var todayFormDate = document.getElementById('todayFormDate');
   var todayFormError = document.getElementById('todayFormError');
-  var tIntro = document.getElementById('tIntro');
-  var tIntroCount = document.getElementById('tIntroCount');
   var tMood = document.getElementById('tMood');
   var tCondition = document.getElementById('tCondition');
   var tAppetite = document.getElementById('tAppetite');
@@ -621,6 +624,33 @@
       list.push({ id: String(t.id || ('t' + (i + 1))), text: text.slice(0, 60), done: !!t.done });
     });
     return list.slice(0, 8);
+  }
+
+  /* 단비 만 나이 (한국 시간 오늘 기준 · 생일 2024.5.25 → 2027.01.01 에는 "2세") */
+  function danbiAgeText() {
+    var s = kstTodayStr();
+    var y = Number(s.slice(0, 4)), m = Number(s.slice(5, 7)), d = Number(s.slice(8, 10));
+    var age = y - DANBI_BIRTH.year;
+    if (m < DANBI_BIRTH.month || (m === DANBI_BIRTH.month && d < DANBI_BIRTH.day)) age -= 1;
+    return (age > 0 ? age : 0) + '세';
+  }
+
+  /* 오늘 단비는 상단 프로필 — 왼쪽 사진을 일기 목록(entry_date DESC, created_at DESC)의
+     최신 사진 있는 일기로 자동 연동. 사진 있는 일기가 없으면 st-09 누끼로 대체. */
+  function renderTodayProfile() {
+    if (todayProfileAge) todayProfileAge.textContent = danbiAgeText();
+    if (!todayLatestPhoto) return;
+    var latest = null;
+    for (var i = 0; i < entries.length; i++) {
+      if (entries[i] && entries[i].photo) { latest = entries[i]; break; }
+    }
+    var src = latest ? latest.photo : TODAY_FALLBACK_PHOTO;
+    var fig = todayLatestPhoto.parentNode;
+    if (fig && fig.classList) fig.classList.toggle('is-sticker', !latest);
+    if (todayLatestPhoto.getAttribute('src') !== src) todayLatestPhoto.setAttribute('src', src);
+    todayLatestPhoto.setAttribute('alt', latest ? (latest.photoAlt || '단비 최근 일기 사진') : TODAY_FALLBACK_ALT);
+    todayLatestPhoto.setAttribute('width', latest ? '700' : '360');
+    todayLatestPhoto.setAttribute('height', latest ? '875' : '360');
   }
 
   async function apiFetchStatus() {
@@ -657,20 +687,11 @@
     if (!todayBodyEl) return;
     var today = kstTodayStr();
     if (todayDateText) todayDateText.textContent = dateBadgeText(today);
-    if (todayIntroDate) todayIntroDate.textContent = formatDate(today);
+    renderTodayProfile();
     var row = todayRow;
     var admin = isAdmin();
     var fallback = !!(row && row.status_date && row.status_date !== today);
 
-    if (todayIntroEl) {
-      if (!todayLoaded) todayIntroEl.textContent = todayError ? '오늘의 단비를 불러오지 못했어요. 잠시 후 다시 시도해 주세요.' : '오늘의 단비를 불러오는 중...';
-      else todayIntroEl.textContent = (row && row.intro) ? row.intro : DEFAULT_INTRO;
-    }
-    if (todayIntroNote) {
-      if (!todayLoaded) todayIntroNote.textContent = todayError ? '인터넷 연결을 확인하고 새로고침해 주세요.' : '잠시만 기다려 주세요.';
-      else if (fallback) todayIntroNote.textContent = '최근 기록(' + formatDate(row.status_date) + ')을 보여 주고 있어요. 오늘 기록은 아직 없어요.';
-      else todayIntroNote.textContent = admin ? '✎ 오늘 상태 수정 또는 할일 체크박스로 오늘의 단비를 고칠 수 있어요.' : '오늘의 단비 · 매일 새 기록으로 업데이트돼요.';
-    }
     if (todayEditBtn) todayEditBtn.hidden = !(todayLoaded && admin);
 
     if (!todayLoaded) {
@@ -714,7 +735,7 @@
         '<div class="today-status-grid">' + statusHtml + '</div>' +
       '</section>' +
       '<p class="today-foot mono">' + (admin
-        ? '* 체크박스를 누르면 오늘 할일 완료 체크 · ✎ 오늘 상태 수정에서 소개·할일·상태를 모두 고칠 수 있어요.'
+        ? '* 체크박스를 누르면 오늘 할일 완료 체크 · ✎ 오늘 상태 수정에서 할일·상태를 모두 고칠 수 있어요.'
         : '* 오늘의 단비는 단비 엄마만 고칠 수 있어요. (읽기 전용)') + '</p>';
   }
 
@@ -799,7 +820,7 @@
   if (todayBodyEl) todayBodyEl.addEventListener('click', handleTodoToggle);
   if (todayEditBtn) todayEditBtn.addEventListener('click', function () { openTodayModal(); });
 
-  /* ---------- today edit modal (관리자: 오늘 소개·할일·상태 한 번에 수정) ---------- */
+  /* ---------- today edit modal (관리자: 오늘 할일·상태 수정) ---------- */
   function todayShowError(msg) { todayFormError.textContent = msg; todayFormError.hidden = false; }
   function todayHideError() { todayFormError.hidden = true; todayFormError.textContent = ''; }
 
@@ -821,8 +842,6 @@
     todayEditReturnFocus = document.activeElement;
     var row = todayRow || {};
     todayFormDate.textContent = dateBadgeText(kstTodayStr());
-    tIntro.value = String(row.intro || '');
-    tIntroCount.textContent = String(tIntro.value.length);
     tMood.value = String(row.mood_label || '');
     tCondition.value = String(row.condition_label || '');
     tAppetite.value = String(row.appetite_label || '');
@@ -835,7 +854,7 @@
     todayModal.hidden = false;
     todayModal.scrollTop = 0;
     document.body.style.overflow = 'hidden';
-    window.setTimeout(function () { tIntro.focus(); }, 60);
+    window.setTimeout(function () { tMood.focus(); }, 60);
   }
 
   function closeTodayModal(skipFocus) {
@@ -851,10 +870,6 @@
   });
   todayModal.addEventListener('mousedown', function (ev) {
     if (ev.target === todayModal) closeTodayModal();
-  });
-  tIntro.addEventListener('input', function () {
-    tIntroCount.textContent = String(tIntro.value.length);
-    todayHideError();
   });
   [tMood, tCondition, tAppetite, tWalk].forEach(function (inp) {
     inp.addEventListener('input', todayHideError);
@@ -896,12 +911,10 @@
     if (todaySaving) return;
     todayHideError();
     if (!isAdmin()) { closeTodayModal(true); openAdminModal(); return; }
-    var intro = tIntro.value.replace(/\s+/g, ' ').trim();
     var mood = tMood.value.replace(/\s+/g, ' ').trim();
     var cond = tCondition.value.replace(/\s+/g, ' ').trim();
     var appetite = tAppetite.value.replace(/\s+/g, ' ').trim();
     var walk = tWalk.value.replace(/\s+/g, ' ').trim();
-    if (!intro) { todayShowError('오늘 단비 소개를 한두 줄 적어 주세요.'); tIntro.focus(); return; }
     if (!mood || !cond || !appetite || !walk) { todayShowError('오늘 상태(기분·컨디션·식욕·산책)를 모두 적어 주세요.'); return; }
     var todos = [];
     editTodos.forEach(function (t) {
@@ -917,7 +930,7 @@
 
     var payload = {
       status_date: kstTodayStr(),
-      intro: intro.slice(0, 140),
+      intro: (todayRow && typeof todayRow.intro === 'string') ? todayRow.intro : '',
       mood_label: mood.slice(0, 24),
       condition_label: cond.slice(0, 24),
       appetite_label: appetite.slice(0, 24),

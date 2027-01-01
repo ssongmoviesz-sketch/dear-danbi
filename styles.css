@@ -1193,20 +1193,20 @@ body.is-admin .diary-mood{margin-right:72px}
 
 .today-layout{
   position:relative; z-index:1; display:grid;
-  grid-template-columns:minmax(0,1.02fr) minmax(0,.84fr) minmax(0,1.06fr);
-  grid-template-areas:"head collage board" "intro collage board";
-  grid-template-rows:auto 1fr; column-gap:26px; row-gap:14px; align-items:start;
+  grid-template-columns:minmax(0,1fr);
+  grid-template-areas:"head" "profile" "board";
+  grid-template-rows:auto; row-gap:18px; align-items:start;
 }
 
 /* ---------- title: 랜섬노트 '오늘 단비는' ---------- */
 .today-head{grid-area:head; position:relative; min-width:0}
 .today-head::before{
-  content:""; position:absolute; z-index:0; top:22px; left:-18px; width:min(250px, 68%); height:56px; transform:rotate(-2.2deg);
+  content:""; position:absolute; z-index:0; top:22px; left:-18px; width:250px; height:56px; transform:rotate(-2.2deg);
   background-color:#7C8367; background-image:url('assets/img/paper-grain.png'); background-size:160px 160px;
   clip-path:polygon(3% 12%, 11% 2%, 22% 7%, 34% 1%, 47% 7%, 60% 2%, 73% 8%, 86% 2%, 96% 9%, 100% 24%, 96% 40%, 100% 56%, 95% 72%, 100% 88%, 91% 98%, 78% 94%, 65% 100%, 52% 94%, 39% 100%, 26% 93%, 13% 99%, 3% 91%, 6% 74%, 0 58%, 5% 42%, 0 26%);
 }
 .today-head::after{
-  content:""; position:absolute; z-index:0; top:34px; left:44%; width:54%; height:46px; transform:rotate(1.8deg);
+  content:""; position:absolute; z-index:0; top:34px; left:148px; width:236px; height:46px; transform:rotate(1.8deg);
   background-color:var(--sky); background-image:url('assets/img/paper-grain.png'); background-size:160px 160px;
   clip-path:polygon(4% 14%, 12% 2%, 24% 8%, 36% 1%, 50% 7%, 64% 2%, 78% 8%, 90% 2%, 98% 12%, 95% 30%, 100% 50%, 95% 70%, 99% 90%, 88% 98%, 74% 93%, 60% 100%, 46% 94%, 32% 100%, 18% 93%, 6% 99%, 1% 86%, 4% 66%, 0 46%, 5% 30%);
 }
@@ -1239,23 +1239,43 @@ body.is-admin .diary-mood{margin-right:72px}
   font-family:var(--font-mono); font-size:9px; font-weight:700; letter-spacing:.15em; line-height:1.2;
 }
 .tdb-date{font-family:var(--font-pen); font-size:24px; line-height:1.05; letter-spacing:.01em; color:var(--ink)}
-
-/* ---------- 오늘 단비 소개: 줄노트 위 손글씨 ---------- */
-.today-intro{grid-area:intro; align-self:end; min-width:0; padding:0 2px}
-.ti-head{display:flex; align-items:center; gap:8px; margin-bottom:1px}
-.ti-date{font-family:var(--font-grotesk); font-weight:700; font-size:18px; letter-spacing:.01em; line-height:28px; color:var(--ink)}
-.ti-label{
-  display:inline-block; padding:1px 8px 2px; border-radius:3px; background:var(--yellow); color:var(--ink);
-  font-family:var(--font-mono); font-size:8.5px; letter-spacing:.12em; transform:rotate(-1.2deg);
-  box-shadow:1.5px 1.5px 0 rgba(30,36,43,.35);
+/* 데스크톱·태블릿: 날짜 배지를 제목 오른쪽 아래에 스탬프처럼 */
+@media (min-width: 761px){
+  .today-date-badge{position:absolute; right:4px; bottom:4px; margin:0}
 }
-.today-intro .nb-text{margin:0 0 5px; font-family:var(--font-hand); font-weight:700; font-size:22.5px; line-height:28px; word-break:keep-all; color:var(--ink)}
-.today-intro .nb-text b{padding:0 2px; background:var(--yellow)}
-.today-intro .nb-small{margin:0; font-size:11px; line-height:1.6; color:var(--muted); word-break:keep-all}
 
-/* ---------- 중앙 콜라주 ---------- */
-.notice-b{grid-area:collage; position:relative; display:flex; align-items:center; justify-content:center; min-width:0; padding:6px 0}
-.collage-stage{position:relative; width:100%; max-width:320px; aspect-ratio:1/1.08}
+/* ---------- 상단 프로필: 왼쪽 최신 일기 사진 콜라주 + 오른쪽 단비 미니 프로필 ---------- */
+.today-profile{grid-area:profile; display:grid; grid-template-columns:minmax(0,250px) minmax(0,1fr); align-items:center; column-gap:32px; min-width:0}
+.today-profile-card{
+  position:relative; align-self:stretch; display:flex; flex-direction:column; justify-content:center; min-width:0;
+  padding:28px 34px 24px; color:var(--ink);
+  background-color:#FFFEF9; background-image:url('assets/img/paper-grain.png'); background-size:200px 200px;
+  border:2px solid var(--ink); border-radius:6px 10px 8px 12px;
+  box-shadow:5px 6px 0 rgba(79,169,210,.55); transform:rotate(.35deg);
+}
+.tp-tape{
+  position:absolute; z-index:2; top:-11px; left:30px; width:92px; height:22px; transform:rotate(-3deg); pointer-events:none;
+  background-color:var(--yellow);
+  background-image:repeating-linear-gradient(45deg, rgba(255,255,255,.5) 0 4px, transparent 4px 8px);
+  clip-path:polygon(2% 8%, 8% 0, 20% 6%, 32% 1%, 46% 7%, 60% 1%, 74% 7%, 88% 2%, 98% 10%, 94% 30%, 100% 52%, 95% 74%, 100% 94%, 88% 98%, 74% 93%, 60% 100%, 46% 94%, 32% 100%, 18% 93%, 6% 99%, 0 86%, 4% 66%, 0 46%, 5% 28%);
+}
+.tp-overline{margin:0 0 18px; font-size:10px; letter-spacing:.16em; color:var(--muted)}
+.tp-list{display:grid; grid-template-columns:repeat(2, minmax(0,1fr)); gap:20px 34px; margin:0}
+.tp-row{display:flex; flex-direction:column; align-items:flex-start; gap:5px; min-width:0; padding-bottom:12px; border-bottom:1.5px dashed rgba(104,119,132,.34)}
+.tp-row:nth-last-child(-n+2){padding-bottom:2px; border-bottom:0}
+.tp-lab{
+  display:inline-block; padding:3px 11px 4px; border-radius:3px; background:var(--yellow); color:var(--ink);
+  font-family:var(--font-mono); font-size:11px; letter-spacing:.1em; box-shadow:1.5px 1.5px 0 rgba(30,36,43,.32); transform:rotate(-1deg);
+}
+.tp-row:nth-child(1) .tp-lab{background:var(--pink)}
+.tp-row:nth-child(2) .tp-lab{background:var(--sky)}
+.tp-row:nth-child(3) .tp-lab{background:var(--yellow)}
+.tp-row:nth-child(4) .tp-lab{background:var(--mint)}
+.tp-val{margin:0; font-family:var(--font-hand); font-weight:700; font-size:38px; line-height:1.05; color:var(--ink); white-space:nowrap}
+
+/* ---------- 왼쪽 콜라주 프레임 (찢은 차콜 종이 + 줄노트 + 최신 일기 사진) ---------- */
+.notice-b{position:relative; display:flex; align-items:center; justify-content:center; min-width:0; padding:6px 0}
+.collage-stage{position:relative; width:100%; max-width:250px; aspect-ratio:1/1.14}
 .torn{position:absolute; display:block; background-image:url('assets/img/paper-grain.png'); background-size:160px 160px}
 .torn-1{
   inset:4% 10% 8% 1%; transform:rotate(-5deg); background-color:#3E4852;
@@ -1266,13 +1286,22 @@ body.is-admin .diary-mood{margin-right:72px}
   clip-path:polygon(6% 4%, 18% 8%, 30% 2%, 42% 7%, 55% 1%, 67% 6%, 80% 2%, 92% 7%, 98% 20%, 93% 33%, 99% 46%, 94% 60%, 99% 74%, 93% 86%, 96% 96%, 84% 99%, 72% 94%, 60% 100%, 47% 94%, 34% 99%, 22% 94%, 10% 99%, 2% 90%, 6% 78%, 0 66%, 5% 52%, 0 40%, 6% 26%);
 }
 .collage-lines{
-  position:absolute; z-index:2; inset:19% 13% 9% 12%; transform:rotate(-2deg);
+  position:absolute; z-index:2; inset:16% 11% 8% 11%; transform:rotate(-2deg);
   background-color:#FFFDF6;
   background-image:repeating-linear-gradient(180deg, transparent 0 29px, rgba(131,199,230,.5) 29px 30.6px);
   clip-path:polygon(3% 3%, 14% 0, 26% 4%, 39% 0, 52% 4%, 66% 1%, 80% 5%, 93% 1%, 98% 12%, 95% 26%, 100% 40%, 96% 55%, 100% 70%, 96% 84%, 90% 96%, 78% 100%, 65% 96%, 52% 100%, 39% 96%, 26% 100%, 14% 95%, 4% 98%, 0 86%, 4% 72%, 0 58%, 5% 44%, 0 30%, 5% 16%);
 }
-.collage-photo{position:absolute; z-index:3; left:50%; top:45%; width:82%; margin:0; transform:translate(-50%,-50%) rotate(-2deg)}
-.collage-photo img{display:block; width:100%; height:auto; filter:drop-shadow(0 4px 2px rgba(30,36,43,.35))}
+.collage-photo{position:absolute; z-index:3; left:50%; top:47%; width:68%; margin:0; transform:translate(-50%,-50%) rotate(-2deg)}
+.collage-photo img{
+  display:block; width:100%; height:auto; aspect-ratio:4/5; object-fit:cover; object-position:center 20%;
+  border:5px solid #FFFDF7; border-radius:5px; background:#FFFDF7;
+  box-shadow:0 5px 9px rgba(30,36,43,.38);
+}
+/* 사진 있는 일기가 아직 없을 때의 대체 누끼(st-09) */
+.collage-photo.is-sticker img{
+  aspect-ratio:auto; height:auto; object-fit:initial; border:0; border-radius:0; background:none;
+  box-shadow:none; filter:drop-shadow(0 4px 2px rgba(30,36,43,.35));
+}
 .stk{position:absolute; z-index:4; pointer-events:none; overflow:visible; filter:drop-shadow(0 2px 1px rgba(30,36,43,.3))}
 .stk-heart.h-1{width:25%; right:-4%; top:1%; transform:rotate(14deg)}
 .stk-heart.h-2{width:22%; left:-2%; bottom:11%; transform:rotate(-17deg)}
@@ -1342,7 +1371,7 @@ button.todo-box:active{transform:none}
 .today-todo.is-done .todo-text{text-decoration:line-through; text-decoration-thickness:1.5px; text-decoration-color:rgba(30,36,43,.4)}
 
 .today-moods{margin-bottom:2px}
-.today-status-grid{display:grid; grid-template-columns:repeat(2, minmax(0,1fr)); gap:11px 10px; padding:6px 3px 2px}
+.today-status-grid{display:grid; grid-template-columns:repeat(4, minmax(0,1fr)); gap:11px 10px; padding:6px 3px 2px}
 .status-card{
   position:relative; min-width:0; padding:9px 9px 8px; border:1.5px solid var(--ink); border-radius:4px 6px 5px 7px;
   background:#FFFEF9;
@@ -1395,22 +1424,30 @@ button.todo-box:active{transform:none}
 .todo-add-btn{box-shadow:3px 3px 0 var(--ink)}
 .todo-add-btn:disabled{opacity:.55; cursor:default; transform:none}
 
+/* 데스크톱 넓은 화면: 오늘 할일과 오늘 상태를 좌우로 나란히 */
+@media (min-width: 1061px){
+  .today-body{display:grid; grid-template-columns:minmax(0,.92fr) minmax(0,1.08fr); column-gap:30px; align-items:start}
+  .today-body > .today-todos{grid-column:1}
+  .today-body > .today-moods{grid-column:2}
+  .today-body > .today-foot,.today-body > .today-loading{grid-column:1 / -1}
+  .today-status-grid{grid-template-columns:repeat(2, minmax(0,1fr))}
+}
+
 @media (max-width: 1060px){
-  .today-layout{
-    grid-template-columns:minmax(0,1.05fr) minmax(0,.9fr);
-    grid-template-areas:"head collage" "intro collage" "board board";
-    grid-template-rows:auto 1fr auto; column-gap:22px; row-gap:12px;
-  }
+  .today-layout{row-gap:16px}
+  .today-profile{grid-template-columns:minmax(0,226px) minmax(0,1fr); column-gap:26px}
   .notice-b{padding:0}
-  .collage-stage{max-width:290px}
-  .today-status-grid{grid-template-columns:repeat(4, minmax(0,1fr))}
+  .collage-stage{max-width:226px}
+  .today-profile-card{padding:22px 26px 18px}
+  .tp-overline{margin-bottom:12px}
+  .tp-list{gap:14px 24px}
+  .tp-val{font-size:30px}
 }
 @media (max-width: 900px){
   .notice{padding:26px 0 36px}
   .today-book{padding:10px 14px 26px 10px}
   .today-sheet{padding:22px 22px 22px 40px}
   .ransom{font-size:44px}
-  .today-status-grid{grid-template-columns:repeat(2, minmax(0,1fr))}
 }
 @media (max-width: 760px){
   .notice{padding:8px 0 12px}
@@ -1422,7 +1459,7 @@ button.todo-box:active{transform:none}
     background-size:100% 22px, 200px 200px;
   }
   .today-sheet::before{display:none}
-  .today-layout{grid-template-columns:minmax(0,1fr); grid-template-areas:"head" "collage" "intro" "board"; grid-template-rows:auto; row-gap:6px}
+  .today-layout{grid-template-columns:minmax(0,1fr); grid-template-areas:"head" "profile" "board"; grid-template-rows:auto; row-gap:9px}
   .today-head::before{top:14px; left:-7px; height:39px; width:60%}
   .today-head::after{top:23px; left:44%; width:52%; height:32px}
   .today-kicker{margin-bottom:4px; gap:5px; font-size:7.5px; letter-spacing:.08em}
@@ -1434,13 +1471,19 @@ button.todo-box:active{transform:none}
   .tdb-lab{padding:2px 6px; font-size:7px; border-radius:5px}
   .tdb-date{font-size:18.5px}
   .notice-b{padding:0}
-  .collage-stage{width:min(174px, 56%); aspect-ratio:1/0.98}
-  .today-intro{padding:0 1px}
-  .ti-head{gap:6px; margin-bottom:0}
-  .ti-date{font-size:15px; line-height:22px}
-  .ti-label{font-size:7.5px; padding:1px 6px}
-  .today-intro .nb-text{font-size:16.5px; line-height:22px; margin-bottom:2px}
-  .today-intro .nb-small{font-size:9px; line-height:1.4}
+  .collage-stage{width:100%; max-width:148px; aspect-ratio:1/1.14}
+  .collage-photo{width:68%}
+  .collage-photo img{border-width:3px; border-radius:3px; box-shadow:0 3px 5px rgba(30,36,43,.36)}
+  .today-profile{grid-template-columns:minmax(0,148px) minmax(0,1fr); column-gap:10px; align-items:center}
+  .today-profile-card{padding:13px 9px 9px; border-radius:5px 8px 6px 9px; box-shadow:3px 4px 0 rgba(79,169,210,.55); transform:rotate(.3deg)}
+  .tp-tape{top:-7px; left:16px; width:46px; height:12px}
+  .tp-overline{margin-bottom:6px; font-size:6px; letter-spacing:.1em}
+  .tp-list{grid-template-columns:minmax(0,1fr); gap:0}
+  .tp-row{flex-direction:row; align-items:baseline; gap:5px; padding:4px 0 3px; border-bottom:1px dashed rgba(104,119,132,.34)}
+  .tp-row:nth-last-child(-n+2){padding-bottom:3px; border-bottom:1px dashed rgba(104,119,132,.34)}
+  .tp-row:last-child{padding-bottom:0; border-bottom:0}
+  .tp-lab{flex-shrink:0; font-size:6.5px; letter-spacing:.02em; padding:1px 4px 2px; box-shadow:1px 1px 0 rgba(30,36,43,.3)}
+  .tp-val{font-size:15.5px; line-height:1.15}
   .notice-c{filter:drop-shadow(4px 5px 0 rgba(79,169,210,.6))}
   .tc-tape{top:-7px; left:20px; width:64px; height:16px}
   .today-card{padding:11px 11px 7px}
@@ -1475,4 +1518,15 @@ button.todo-box:active{transform:none}
   .status-inputs{gap:6px}
   .status-input input{padding:8px 9px; font-size:12.5px}
   .todo-edit-row input[type=text]{font-size:12.5px; padding:8px 9px}
+}
+
+/* 아주 좁은 폰(≤370px): 오늘 단비는 프로필 — 사진·라벨을 줄여 좌우 2열 유지 */
+@media (max-width: 370px){
+  .today-profile{grid-template-columns:minmax(0,120px) minmax(0,1fr); column-gap:8px}
+  .collage-stage{max-width:120px}
+  .today-profile-card{padding:11px 7px 8px}
+  .tp-overline{display:none}
+  .tp-row{gap:4px}
+  .tp-lab{font-size:6px; padding:1px 3px 1.5px}
+  .tp-val{font-size:14px}
 }
