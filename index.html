@@ -109,61 +109,83 @@
     </div>
   </div>
 
-  <!-- ============ 2. ATTENTION! — 오늘의 단비 (소개 · 할일 · 상태) ============ -->
-  <section class="notice" id="notice" aria-labelledby="noticeTitle">
+  <!-- ============ 2. 오늘 단비는 — x-diary 다꾸 콜라주 (소개 · 할일 · 상태) ============ -->
+  <section class="notice today-page" id="notice" aria-labelledby="noticeTitle">
+    <span class="today-anchor" id="today" aria-hidden="true"></span>
     <div class="wrap">
-      <div class="notice-layout">
-        <!-- col 1: Attention + TODAY badge + 오늘 소개 -->
-        <div class="notice-a">
-          <div class="kicker mono kicker-light"><span class="kicker-no">TODAY</span> ATTENTION! · 오늘의 단비</div>
-          <h2 class="attention" id="noticeTitle">Attention<span class="att-bang">!</span></h2>
-          <div class="today-date-badge">
-            <span class="tdb-lab mono">TODAY</span>
-            <span class="tdb-date" id="todayDateText">2027.01.01 (금)</span>
-          </div>
-          <div class="notice-blue today-intro">
-            <p class="nb-overline mono">오늘 단비 소개</p>
-            <p class="nb-text" id="todayIntro">새해 첫날부터 엄마 무릎에 딱 붙어 있는 하얀 말티푸! 오늘 제주시는 강풍이라 집콕 예정이에요.</p>
-            <p class="nb-small" id="todayIntroNote">오늘의 단비를 불러오는 중...</p>
-          </div>
-          <div class="notice-code" aria-hidden="true">
-            <div class="barcode"></div>
-            <span class="mono">ISSUE 01 / VOL. 2027 — TODAY'S DANBI</span>
-          </div>
-        </div>
+      <div class="today-book">
+        <div class="today-sheet">
+          <div class="today-layout">
 
-        <!-- col 2: photo with speech bubbles -->
-        <div class="notice-b">
-          <figure class="notice-photo">
-            <span class="tape tape-sky" aria-hidden="true"></span>
-            <img src="assets/img/face-danbi.jpg" width="800" height="1000" alt="하늘색 배경 위 'DEAR DANBI' 글자와 함께 카메라를 빤히 바라보는 단비 얼굴">
-          </figure>
-          <p class="bubble bub-1">엄마!</p>
-          <p class="bubble bub-3">오잉?</p>
-          <p class="bubble bub-2">놀아줘</p>
-          <img class="notice-sticker ns-1" src="assets/stickers/st-06.png" width="360" height="360" alt="" aria-hidden="true">
-          <span class="notice-ring" aria-hidden="true"></span>
-        </div>
-
-        <!-- col 3: 오늘의 단비 보드 (오늘 할일 + 오늘 상태) -->
-        <div class="notice-c">
-          <article class="today-card" aria-labelledby="todayCardTitle">
-            <header class="tc-head">
-              <div>
-                <p class="nc-overline mono">TODAY'S BOARD · 오늘의 단비</p>
-                <h3 class="tc-title" id="todayCardTitle">오늘 할일 &amp; 오늘 상태</h3>
+            <!-- title: 랜섬노트 '오늘 단비는' + 손글씨 날짜 스탬프 -->
+            <div class="today-head">
+              <div class="kicker mono today-kicker"><span class="kicker-no">TODAY</span> DEAR DANBI · 오늘의 단비</div>
+              <h2 class="ransom" id="noticeTitle" aria-label="오늘 단비는"><span class="cut cut-1" aria-hidden="true">오</span><span class="cut cut-2" aria-hidden="true">늘</span><span class="cut cut-3" aria-hidden="true">단</span><span class="cut cut-4" aria-hidden="true">비</span><span class="cut cut-5" aria-hidden="true">는</span></h2>
+              <svg class="today-underline" viewBox="0 0 420 24" preserveAspectRatio="none" aria-hidden="true">
+                <path d="M6 8 C 88 3, 196 12, 414 5" stroke-width="4.6"/>
+                <path d="M16 18 C 124 12, 268 21, 402 15" stroke-width="3.2"/>
+              </svg>
+              <div class="today-date-badge">
+                <span class="tdb-lab mono">TODAY</span>
+                <span class="tdb-date" id="todayDateText">2027.01.01 (금)</span>
               </div>
-              <button class="btn btn-ink btn-sm today-edit-btn" type="button" id="todayEditBtn" hidden>✎ 오늘 상태 수정</button>
-            </header>
-            <div class="today-body" id="todayBody" aria-live="polite">
-              <p class="today-loading">오늘의 단비 보드를 불러오는 중...</p>
             </div>
-          </article>
-          <img class="notice-sticker ns-3" src="assets/stickers/st-19.png" width="360" height="360" alt="" aria-hidden="true">
+
+            <!-- 중앙 콜라주: 찢은 차콜 종이 + 단비 누끼 + 하트·별 스티커 -->
+            <div class="notice-b collage">
+              <div class="collage-stage">
+                <span class="torn torn-1" aria-hidden="true"></span>
+                <span class="torn torn-2" aria-hidden="true"></span>
+                <span class="collage-lines" aria-hidden="true"></span>
+                <figure class="collage-photo">
+                  <img src="assets/stickers/st-09.png" width="360" height="360" alt="‘DEAR DANBI’ 글자와 함께 카메라를 빤히 바라보는 하얀 말티푸 단비 얼굴 누끼">
+                </figure>
+                <svg class="stk stk-heart h-1" viewBox="0 0 100 92" aria-hidden="true"><path d="M50 86 C 46 82 6 56 6 29 C 6 14 18 4 31 4 C 40 4 47 10 50 18 C 53 10 60 4 69 4 C 82 4 94 14 94 29 C 94 56 54 82 50 86 Z" fill="#F2543F" stroke="#FFFDF7" stroke-width="9" stroke-linejoin="round" paint-order="stroke"/><path d="M24 18 C 18 22 16 29 17 35" fill="none" stroke="#FFD9D2" stroke-width="4.5" stroke-linecap="round"/></svg>
+                <svg class="stk stk-heart h-2" viewBox="0 0 100 92" aria-hidden="true"><path d="M50 86 C 46 82 6 56 6 29 C 6 14 18 4 31 4 C 40 4 47 10 50 18 C 53 10 60 4 69 4 C 82 4 94 14 94 29 C 94 56 54 82 50 86 Z" fill="#F2543F" stroke="#FFFDF7" stroke-width="9" stroke-linejoin="round" paint-order="stroke"/><path d="M24 18 C 18 22 16 29 17 35" fill="none" stroke="#FFD9D2" stroke-width="4.5" stroke-linecap="round"/></svg>
+                <svg class="stk stk-star star-y" viewBox="0 0 100 100" aria-hidden="true"><path d="M50 8 L62 34 L91 37 L69 57 L75 86 L50 71 L25 86 L31 57 L9 37 L38 34 Z" fill="#FFD34E" stroke="#FFFDF7" stroke-width="11" stroke-linejoin="round" paint-order="stroke"/><path d="M50 22 L56 37 L71 38 L59 48 L63 63 L50 55 L37 63 L41 48 L29 38 L44 37 Z" fill="#FFE589" opacity=".75"/></svg>
+                <svg class="stk stk-star star-p" viewBox="0 0 100 100" aria-hidden="true"><path d="M50 8 L62 34 L91 37 L69 57 L75 86 L50 71 L25 86 L31 57 L9 37 L38 34 Z" fill="#F0A0DE" stroke="#FFFDF7" stroke-width="11" stroke-linejoin="round" paint-order="stroke"/><path d="M50 22 L56 37 L71 38 L59 48 L63 63 L50 55 L37 63 L41 48 L29 38 L44 37 Z" fill="#F8C4EC" opacity=".8"/></svg>
+                <svg class="stk sp sp-1" viewBox="0 0 100 100" aria-hidden="true"><path d="M50 0 C 56 34 66 44 100 50 C 66 56 56 66 50 100 C 44 66 34 56 0 50 C 34 44 44 34 50 0 Z"/></svg>
+                <svg class="stk sp sp-2" viewBox="0 0 100 100" aria-hidden="true"><path d="M50 0 C 56 34 66 44 100 50 C 66 56 56 66 50 100 C 44 66 34 56 0 50 C 34 44 44 34 50 0 Z"/></svg>
+                <svg class="stk sp sp-3" viewBox="0 0 100 100" aria-hidden="true"><path d="M50 0 C 56 34 66 44 100 50 C 66 56 56 66 50 100 C 44 66 34 56 0 50 C 34 44 44 34 50 0 Z"/></svg>
+                <svg class="stk sp sp-4" viewBox="0 0 100 100" aria-hidden="true"><path d="M50 0 C 56 34 66 44 100 50 C 66 56 56 66 50 100 C 44 66 34 56 0 50 C 34 44 44 34 50 0 Z"/></svg>
+                <svg class="stk sp sp-5" viewBox="0 0 100 100" aria-hidden="true"><path d="M50 0 C 56 34 66 44 100 50 C 66 56 56 66 50 100 C 44 66 34 56 0 50 C 34 44 44 34 50 0 Z"/></svg>
+                <svg class="stk sp sp-6" viewBox="0 0 100 100" aria-hidden="true"><path d="M50 0 C 56 34 66 44 100 50 C 66 56 56 66 50 100 C 44 66 34 56 0 50 C 34 44 44 34 50 0 Z"/></svg>
+              </div>
+            </div>
+
+            <!-- 오늘 단비 소개: 줄노트 위 손글씨 -->
+            <div class="today-intro">
+              <div class="ti-head">
+                <span class="ti-date" id="todayIntroDate">2027.01.01</span>
+                <span class="ti-label mono">오늘 단비 소개</span>
+              </div>
+              <p class="nb-text" id="todayIntro">새해 첫날부터 엄마 무릎에 딱 붙어 있는 하얀 말티푸! 오늘 제주시는 강풍이라 집콕 예정이에요.</p>
+              <p class="nb-small" id="todayIntroNote">오늘의 단비를 불러오는 중...</p>
+            </div>
+
+            <!-- 오늘 할일 & 오늘 상태: 마스킹 테이프 붙인 찢은 메모 -->
+            <div class="notice-c">
+              <span class="tc-tape" aria-hidden="true"></span>
+              <article class="today-card" aria-labelledby="todayCardTitle">
+                <header class="tc-head">
+                  <div>
+                    <p class="nc-overline mono">TODAY'S BOARD · 오늘의 단비</p>
+                    <h3 class="tc-title" id="todayCardTitle">오늘 할일 &amp; 오늘 상태</h3>
+                  </div>
+                  <button class="btn btn-ink btn-sm today-edit-btn" type="button" id="todayEditBtn" hidden>✎ 오늘 상태 수정</button>
+                </header>
+                <div class="today-body" id="todayBody" aria-live="polite">
+                  <p class="today-loading">오늘의 단비 보드를 불러오는 중...</p>
+                </div>
+              </article>
+              <img class="notice-sticker ns-3" src="assets/stickers/st-19.png" width="360" height="360" alt="" aria-hidden="true">
+            </div>
+
+          </div>
         </div>
+        <span class="book-foot mono" aria-hidden="true">DEAR DANBI · ISSUE 01 · TODAY'S PAGE</span>
       </div>
     </div>
-    <span class="notice-halftone" aria-hidden="true"></span>
   </section>
 
   <!-- ============ 3. DIARY CALENDAR (home) ============ -->

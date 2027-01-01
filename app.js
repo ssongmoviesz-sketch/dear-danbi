@@ -1,6 +1,6 @@
 /* =====================================================================
    DEAR DANBI — 단비의 하루하루 다꾸 다이어리 (v2)
-   · 화면 분리 : 홈(표지 + 단비 일기 달력 + Attention!)
+   · 화면 분리 : 홈(표지 + 오늘 단비는 + 단비 일기 달력)
                  / #howto (단비 사용법 = 프로필 스프레드 + 애착템)
                  / #diary (단비의 하루 = 다꾸 일기 목록 + 태그 필터)
    · 누구나 읽기 : Supabase public.dear_danbi_entries (공개 조회)
@@ -571,7 +571,7 @@
     }
   });
 
-  /* ---------- today board (홈: Attention! — 오늘의 단비 소개 · 할일 · 상태) ---------- */
+  /* ---------- today board (홈: 오늘 단비는 — 오늘의 단비 소개 · 할일 · 상태) ---------- */
   var STATUS_FIELDS = [
     { key: 'mood_label', slug: 'mood', label: '기분', emoji: '🥰' },
     { key: 'condition_label', slug: 'condition', label: '컨디션', emoji: '✨' },
@@ -581,6 +581,7 @@
   var DEFAULT_INTRO = '오늘의 단비 소개가 아직 없어요. 단비 엄마가 로그인해서 오늘 하루를 적어 주면 여기에 보여요.';
 
   var todayDateText = document.getElementById('todayDateText');
+  var todayIntroDate = document.getElementById('todayIntroDate');
   var todayIntroEl = document.getElementById('todayIntro');
   var todayIntroNote = document.getElementById('todayIntroNote');
   var todayBodyEl = document.getElementById('todayBody');
@@ -656,6 +657,7 @@
     if (!todayBodyEl) return;
     var today = kstTodayStr();
     if (todayDateText) todayDateText.textContent = dateBadgeText(today);
+    if (todayIntroDate) todayIntroDate.textContent = formatDate(today);
     var row = todayRow;
     var admin = isAdmin();
     var fallback = !!(row && row.status_date && row.status_date !== today);
