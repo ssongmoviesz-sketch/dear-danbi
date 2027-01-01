@@ -5,6 +5,10 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="description" content="하얀 말티푸 단비의 하루하루를 모으는 다꾸 다이어리, 디어단비 (DEAR DANBI).">
   <meta name="theme-color" content="#83C7E6">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="디어단비">
+  <meta name="mobile-web-app-capable" content="yes">
+  <link rel="manifest" href="/manifest.webmanifest">
   <title>디어단비 · DEAR DANBI — 단비의 하루하루 다꾸 다이어리</title>
   <link rel="icon" type="image/png" href="assets/img/brand-icon.png">
   <link rel="icon" type="image/png" sizes="64x64" href="assets/img/favicon.png">
@@ -651,5 +655,12 @@
 <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
 
 <script src="app.js"></script>
+<script>
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', function () {
+    navigator.serviceWorker.register('/sw.js').catch(function () {});
+  });
+}
+</script>
 </body>
 </html>
