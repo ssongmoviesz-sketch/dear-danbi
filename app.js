@@ -20,6 +20,14 @@
   var ENTRIES_TABLE = 'dear_danbi_entries';
   var STATUS_TABLE = 'dear_danbi_status';
   var PHOTO_BUCKET = 'dear-danbi-photos';
+  var VIDEO_BUCKET = 'dear-danbi-videos';
+  var VIDEO_MAX_BYTES = 50 * 1024 * 1024; // 50MB = 52,428,800 B
+  var VIDEO_TYPES = ['video/mp4', 'video/quicktime', 'video/webm'];
+  var VIDEO_EXT = { 'video/mp4': 'mp4', 'video/quicktime': 'mov', 'video/webm': 'webm' };
+  var CUTOUT_IMG_MODULE = 'https://esm.sh/@imgly/background-removal@1.7.0';
+  var CUTOUT_BG = '#86CEE7';
+  var CUTOUT_SIZE = 640;
+  var CUTOUT_TIMEOUT_MS = 120000;
   var STICKER_MAX = 4;
   var TODO_MAX = 5;
 
@@ -77,6 +85,20 @@
   var editingId = null;      // null 이면 새 일기 쓰기
   var originalPhotoUrl = null;   // 수정 시작 시 원래 사진 주소
   var useExistingPhoto = false;  // 새 사진 없이 원래 사진 유지 여부
+  var originalCutoutUrl = null;  // 수정 시작 시 원래 누끼(하늘색 배경) 주소
+  var useExistingCutout = false; // 새 누끼 없이 원래 누끼 유지 여부
+  var cutoutBlob = null;         // 방금 만든 하늘색 배경 누끼 PNG blob
+  var cutoutDataUrl = null;      // 누끼 미리보기 dataURL
+  var cutoutMode = 'original';   // 'cutout' | 'original'
+  var cutoutUserChoice = null;   // null = 자동(누끼), 'cutout' | 'original' 직접 고름
+  var cutoutJobId = 0;           // 진행 중인 누끼 작업 번호 (뒤늦게 끝난 작업 무시)
+  var cutoutProcessing = false;
+  var cutoutModulePromise = null;
+  var activeCutoutPromise = null;
+  var originalVideoUrl = null;   // 수정 시작 시 원래 영상 주소
+  var useExistingVideo = false;  // 새 영상 없이 원래 영상 유지 여부
+  var videoFile = null;          // 새로 고른 영상 파일
+  var videoPreviewUrl = null;    // 영상 미리보기 objectURL
   var justCreatedId = null;
   var saving = false;
   var selectedStickers = [];     // 모달에서 고른 스티커 키 (최대 4개, 순서 = 슬롯)
@@ -252,6 +274,52 @@
     } catch (e) {}
   }
 
+  /* ---------- Supabase Storage (영상 업로드 · 누끼 PNG 업로드, v16) ---------- */
+  function videoPublicUrl(path) {
+    return SUPABASE_URL + '/storage/v1/object/public/' + VIDEO_BUCKET + '/' + path;
+  }
+  function videoStoragePathFromUrl(url) {
+    var marker = '/storage/v1/object/public/' + VIDEO_BUCKET + '/';
+    var idx = String(url || '').indexOf(marker);
+    if (idx === -1) return null;
+    return decodeURIComponent(String(url).slice(idx + marker.length).split('?')[0]);
+  }
+  async function uploadVideo(file, baseId) {
+    var type = String(file.type || '').toLowerCase() || 'video/mp4';
+    var ext = VIDEO_EXT[type] || ((String(file.name || '').split('.').pop() || 'mp4').toLowerCase());
+    if (ext === 'qt') ext = 'mov';
+    if (['mp4', 'mov', 'webm'].indexOf(ext) === -1) ext = 'mp4';
+    var path = 'videos/' + baseId + '-' + Date.now() + '.' + ext;
+    var res = await fetch(SUPABASE_URL + '/storage/v1/object/' + VIDEO_BUCKET + '/' + path, {
+      method: 'POST',
+      headers: authHeaders({ 'Content-Type': type, 'cache-control': '3600', 'x-upsert': 'false' }),
+      body: file
+    });
+    if (!res.ok) throw httpError(res.status);
+    return videoPublicUrl(path);
+  }
+  async function removeStoredVideo(url) {
+    var path = videoStoragePathFromUrl(url);
+    if (!path) return;
+    try {
+      await fetch(SUPABASE_URL + '/storage/v1/object/' + VIDEO_BUCKET + '/' + path, {
+        method: 'DELETE',
+        headers: authHeaders()
+      });
+    } catch (e) {}
+  }
+  async function uploadCutout(blob) {
+    var path = 'cutout_' + Date.now() + '.png';
+    var res = await fetch(SUPABASE_URL + '/storage/v1/object/' + PHOTO_BUCKET + '/' + path, {
+      method: 'POST',
+      headers: authHeaders({ 'Content-Type': 'image/png', 'cache-control': '3600', 'x-upsert': 'false' }),
+      body: blob
+    });
+    if (!res.ok) throw httpError(res.status);
+    return photoPublicUrl(path);
+  }
+  function removeStoredCutout(url) { return removeStoredPhoto(url); }
+
   /* ---------- helpers ---------- */
   function esc(str) {
     return String(str == null ? '' : str)
@@ -319,6 +387,8 @@
     var h = hashStr(r.id || r.entry_date || '');
     var tapeList = ['tape-yellow', 'tape-coral', 'tape-mint', 'tape-pink', 'tape-sky'];
     var photo = r.photo_url || null;
+    var cutout = r.cutout_url || null;
+    var video = r.video_url || null;
     return {
       id: r.id,
       date: r.entry_date,
@@ -328,6 +398,9 @@
       tags: Array.isArray(r.tags) ? r.tags : [],
       stickers: normalizeStickers(r.stickers),
       photo: photo,
+      cutout: cutout,
+      video: video,
+      thumb: cutout || photo || null,
       photoAlt: decor.photoAlt || (r.title ? r.title + ' — 단비 사진' : '단비 사진'),
       photoPos: decor.photoPos || '50% 50%',
       photoIsSticker: !photo,
@@ -361,6 +434,23 @@
     var isStickerPhoto = entry.photoIsSticker;
     var photoSrc = entry.photo || stickerSrc(mood.key);
     var peekSrc = stickerSrc(entry.peek || mood.key);
+    var hasVideo = !!entry.video;
+    var hasPhoto = !!entry.photo;
+    var figureClass = 'diary-photo' + (hasVideo ? ' has-video' : '') + (hasVideo && !hasPhoto ? ' is-video-only' : (isStickerPhoto ? ' is-sticker' : ''));
+    var photoAlt = entry.photoAlt || (entry.title + ' — 단비 사진');
+    var figureInner = '';
+    if (hasVideo && !hasPhoto) {
+      figureInner = '<video class="diary-video" controls playsinline preload="metadata" src="' + esc(entry.video) + '"></video>';
+    } else if (hasVideo && hasPhoto) {
+      figureInner =
+        '<img src="' + esc(photoSrc) + '" alt="' + esc(photoAlt) + '" loading="lazy" style="--pos:' + esc(entry.photoPos || '50% 50%') + '">' +
+        '<video class="diary-video" controls playsinline preload="metadata" poster="' + esc(entry.photo) + '" src="' + esc(entry.video) + '"></video>' +
+        '<img class="photo-peek" src="' + peekSrc + '" alt="" aria-hidden="true">';
+    } else {
+      figureInner =
+        '<img src="' + esc(photoSrc) + '" alt="' + esc(photoAlt) + '" loading="lazy" style="--pos:' + esc(entry.photoPos || '50% 50%') + '">' +
+        '<img class="photo-peek" src="' + peekSrc + '" alt="" aria-hidden="true">';
+    }
     var newBadge = entry.isNew ? '<span class="card-new">NEW</span>' : '';
     var adminBtns = isAdmin()
       ? '<button class="diary-edit" type="button" aria-label="' + esc(entry.title) + ' 일기 수정" title="일기 수정" data-edit="' + esc(entry.id) + '">✎</button>' +
@@ -375,9 +465,8 @@
             '<div class="diary-date">' + formatDate(entry.date) + '<small>' + weekdayOf(entry.date) + '</small></div>' +
             '<div class="diary-mood"><img src="' + stickerSrc(mood.key) + '" alt="" aria-hidden="true"><span>' + esc(mood.label) + '</span></div>' +
           '</div>' +
-          '<figure class="diary-photo' + (isStickerPhoto ? ' is-sticker' : '') + '">' +
-            '<img src="' + esc(photoSrc) + '" alt="' + esc(entry.photoAlt || (entry.title + ' — 단비 사진')) + '" loading="lazy" style="--pos:' + esc(entry.photoPos || '50% 50%') + '">' +
-            '<img class="photo-peek" src="' + peekSrc + '" alt="" aria-hidden="true">' +
+          '<figure class="' + figureClass + '">' +
+            figureInner +
           '</figure>' +
           '<h3 class="diary-title">' + esc(entry.title) + '</h3>' +
           '<p class="diary-text">' + esc(entry.text) + '</p>' +
@@ -482,10 +571,20 @@
       html += '<span class="cal-num">' + d + '</span>';
       if (list.length) {
         var main = list[0];
-        var hasPhoto = !!main.photo;
-        var thSrc = hasPhoto ? main.photo : stickerSrc(main.mood);
-        html += '<span class="cal-entry">' +
-                  '<span class="cal-thumb' + (hasPhoto ? '' : ' is-sticker') + '"><img src="' + esc(thSrc) + '" alt="" loading="lazy"></span>' +
+        var thSrc = main.cutout || main.photo || null;
+        var hasVideo = !!main.video;
+        var thumbHTML;
+        if (thSrc) {
+          thumbHTML = '<span class="cal-thumb' + (main.cutout ? ' is-cutout' : '') + '">' +
+            '<img src="' + esc(thSrc) + '" alt="" loading="lazy">' +
+            (hasVideo ? '<span class="cal-play" aria-hidden="true">▶</span>' : '') +
+          '</span>';
+        } else if (hasVideo) {
+          thumbHTML = '<span class="cal-thumb is-video" aria-hidden="true"><span class="cal-video-ico">▶</span></span>';
+        } else {
+          thumbHTML = '<span class="cal-thumb is-sticker"><img src="' + stickerSrc(main.mood) + '" alt="" loading="lazy"></span>';
+        }
+        html += '<span class="cal-entry">' + thumbHTML +
                   '<span class="cal-ttl">' + esc(shortTitle(main)) + '</span>' +
                 '</span>';
         if (list.length > 1) html += '<span class="cal-more">+' + (list.length - 1) + '</span>';
@@ -651,13 +750,17 @@
     if (!todayLatestPhoto) return;
     var latest = null;
     for (var i = 0; i < entries.length; i++) {
-      if (entries[i] && entries[i].photo) { latest = entries[i]; break; }
+      if (entries[i] && (entries[i].cutout || entries[i].photo)) { latest = entries[i]; break; }
     }
-    var src = latest ? latest.photo : TODAY_FALLBACK_PHOTO;
+    var usingCutout = !!(latest && latest.cutout);
+    var src = latest ? (usingCutout ? latest.cutout : latest.photo) : TODAY_FALLBACK_PHOTO;
     var fig = todayLatestPhoto.parentNode;
-    if (fig && fig.classList) fig.classList.toggle('is-sticker', !latest);
+    if (fig && fig.classList) {
+      fig.classList.toggle('is-sticker', !latest);
+      fig.classList.toggle('is-cutout', usingCutout);
+    }
     if (todayLatestPhoto.getAttribute('src') !== src) todayLatestPhoto.setAttribute('src', src);
-    todayLatestPhoto.setAttribute('alt', latest ? (latest.photoAlt || '단비 최근 일기 사진') : TODAY_FALLBACK_ALT);
+    todayLatestPhoto.setAttribute('alt', latest ? (usingCutout ? '하늘색 배경으로 누끼 딴 단비 최근 일기 사진' : (latest.photoAlt || '단비 최근 일기 사진')) : TODAY_FALLBACK_ALT);
     todayLatestPhoto.setAttribute('width', latest ? '700' : '360');
     todayLatestPhoto.setAttribute('height', latest ? '875' : '360');
   }
@@ -1115,6 +1218,8 @@
     try {
       await apiDeleteEntry(id);
       await removeStoredPhoto(entry.photo);
+      await removeStoredCutout(entry.cutout);
+      await removeStoredVideo(entry.video);
       if (justCreatedId === id) justCreatedId = null;
       await reloadEntries();
       if (inDayModal) {
@@ -1197,6 +1302,17 @@
   var uploadPreview = document.getElementById('uploadPreview');
   var uploadImg = document.getElementById('uploadImg');
   var uploadRemove = document.getElementById('uploadRemove');
+  var fVideo = document.getElementById('fVideo');
+  var videoPreview = document.getElementById('videoPreview');
+  var videoPreviewEl = document.getElementById('videoPreviewEl');
+  var videoRemove = document.getElementById('videoRemove');
+  var videoRemoveBtn = document.getElementById('videoRemoveBtn');
+  var videoStatus = document.getElementById('videoStatus');
+  var cutoutBox = document.getElementById('cutoutBox');
+  var cutoutPreviewImg = document.getElementById('cutoutPreviewImg');
+  var cutoutSpinner = document.getElementById('cutoutSpinner');
+  var cutoutStatus = document.getElementById('cutoutStatus');
+  var cutoutToggle = document.getElementById('cutoutToggle');
   var formError = document.getElementById('formError');
   var charCount = document.getElementById('charCount');
   var moodOptions = document.getElementById('moodOptions');
@@ -1254,6 +1370,12 @@
       editingId = entry.id;
       originalPhotoUrl = entry.photo || null;
       useExistingPhoto = !!entry.photo;
+      originalCutoutUrl = entry.cutout || null;
+      useExistingCutout = !!entry.cutout;
+      cutoutMode = entry.cutout ? 'cutout' : 'original';
+      cutoutUserChoice = null;
+      originalVideoUrl = entry.video || null;
+      useExistingVideo = !!entry.video;
       modalOverline.textContent = 'EDIT ENTRY · 오늘의 다꾸';
       modalTitle.textContent = '일기 수정';
       fDate.value = entry.date || todayStr();
@@ -1268,11 +1390,31 @@
         uploadImg.src = entry.photo;
         uploadPreview.hidden = false;
       }
+      if (entry.video) {
+        videoPreviewEl.src = entry.video;
+        videoPreview.hidden = false;
+        videoRemoveBtn.hidden = false;
+      }
+      if (entry.cutout) {
+        cutoutBox.hidden = false;
+        cutoutPreviewImg.src = entry.cutout;
+        cutoutPreviewImg.hidden = false;
+        cutoutSpinner.hidden = true;
+        cutoutToggle.hidden = false;
+        setCutoutRadio('cutout');
+        cutoutStatus.textContent = '저장된 누끼(하늘색 배경)예요. 홈·달력에 ‘원본으로 쓰기’를 고를 수도 있어요.';
+      }
       modalSubmit.innerHTML = '수정 저장하기 <span aria-hidden="true">→</span>';
     } else {
       editingId = null;
       originalPhotoUrl = null;
       useExistingPhoto = false;
+      originalCutoutUrl = null;
+      useExistingCutout = false;
+      cutoutMode = 'original';
+      cutoutUserChoice = null;
+      originalVideoUrl = null;
+      useExistingVideo = false;
       selectedStickers = [];
       var d = presetDate || todayStr();
       fDate.value = d;
@@ -1289,6 +1431,9 @@
     photoData = null;
     uploadPreview.hidden = true;
     uploadImg.removeAttribute('src');
+    resetVideoPick();
+    resetCutoutState();
+    cutoutMode = 'original';
     charCount.textContent = '0';
     hideError();
     applyModalMode(entry || null, presetDate || null);
@@ -1301,6 +1446,9 @@
   }
   function closeModal(opts) {
     modal.hidden = true;
+    cutoutJobId++;
+    cutoutProcessing = false;
+    revokeVideoPreview();
     if (opts && opts.skipReturn) {
       if (adminModal.hidden && dayModal.hidden) document.body.style.overflow = '';
       return;
@@ -1368,6 +1516,8 @@
         uploadPreview.hidden = false;
         hideError();
         syncPreview();
+        /* 사진을 고르면 바로 자동 누끼(하늘색 배경) 시작 — 실패해도 저장은 원본으로 가능 */
+        startCutoutForPhoto(out);
       });
     };
     reader.readAsDataURL(file);
@@ -1378,8 +1528,306 @@
     uploadPreview.hidden = true;
     uploadImg.removeAttribute('src');
     fPhoto.value = '';
+    resetCutoutState();
+    cutoutMode = 'original';
     syncPreview();
   });
+
+  /* ---------- 영상 첨부 (선택 · 최대 50MB · mp4/mov/webm) ---------- */
+  function formatBytes(n) {
+    if (!(n >= 0)) return '';
+    if (n >= 1024 * 1024) return (Math.round((n / (1024 * 1024)) * 10) / 10) + 'MB';
+    if (n >= 1024) return Math.round(n / 1024) + 'KB';
+    return n + 'B';
+  }
+  function videoExtOf(file) {
+    var name = String((file && file.name) || '');
+    var ext = (name.split('.').pop() || '').toLowerCase();
+    if (ext === 'qt') ext = 'mov';
+    return ext;
+  }
+  function isAllowedVideo(file) {
+    var type = String((file && file.type) || '').toLowerCase();
+    if (type) return VIDEO_TYPES.indexOf(type) !== -1;
+    return ['mp4', 'mov', 'webm'].indexOf(videoExtOf(file)) !== -1;
+  }
+  function revokeVideoPreview() {
+    if (videoPreviewUrl) {
+      try { URL.revokeObjectURL(videoPreviewUrl); } catch (e) {}
+      videoPreviewUrl = null;
+    }
+  }
+  function resetVideoPick() {
+    videoFile = null;
+    revokeVideoPreview();
+    if (fVideo) fVideo.value = '';
+    if (videoPreviewEl) videoPreviewEl.removeAttribute('src');
+    if (videoPreview) videoPreview.hidden = true;
+    if (videoRemoveBtn) videoRemoveBtn.hidden = true;
+    if (videoStatus) { videoStatus.hidden = true; videoStatus.textContent = ''; }
+  }
+  function removeVideoPick() {
+    resetVideoPick();
+    useExistingVideo = false;
+    hideError();
+  }
+  if (fVideo) {
+    fVideo.addEventListener('change', function () {
+      var file = fVideo.files && fVideo.files[0];
+      if (!file) return;
+      if (!isAllowedVideo(file)) {
+        showError('영상은 mp4 · mov · webm 형식만 올릴 수 있어요. 다른 영상으로 골라 주세요.');
+        fVideo.value = '';
+        return;
+      }
+      if (file.size > VIDEO_MAX_BYTES) {
+        showError('영상은 최대 50MB까지 올릴 수 있어요. (고른 영상 ' + formatBytes(file.size) + ') 더 짧거나 가벼운 영상으로 골라 주세요.');
+        fVideo.value = '';
+        return;
+      }
+      if (file.size === 0) { showError('빈 영상 파일이에요. 다른 영상으로 골라 주세요.'); fVideo.value = ''; return; }
+      hideError();
+      revokeVideoPreview();
+      videoFile = file;
+      useExistingVideo = false;
+      videoPreviewUrl = URL.createObjectURL(file);
+      videoPreviewEl.src = videoPreviewUrl;
+      videoPreview.hidden = false;
+      videoRemoveBtn.hidden = false;
+      videoStatus.hidden = false;
+      videoStatus.textContent = '영상 준비 완료 · ' + (file.name || '영상') + ' (' + formatBytes(file.size) + ') · 저장하면 ‘영상 업로드 중...’ 이라고 표시돼요.';
+    });
+  }
+  if (videoRemove) videoRemove.addEventListener('click', removeVideoPick);
+  if (videoRemoveBtn) videoRemoveBtn.addEventListener('click', removeVideoPick);
+
+  /* ---------- 자동 누끼 + 하늘색(#86CEE7) 배경 (무료 브라우저 AI, @imgly/background-removal) ---------- */
+  function setCutoutRadio(mode) {
+    if (!cutoutToggle) return;
+    Array.prototype.forEach.call(cutoutToggle.querySelectorAll('input[name="cutoutMode"]'), function (r) {
+      r.checked = (r.value === mode);
+    });
+  }
+  function resetCutoutState() {
+    cutoutJobId++;
+    cutoutProcessing = false;
+    cutoutBlob = null;
+    cutoutDataUrl = null;
+    cutoutUserChoice = null;
+    activeCutoutPromise = null;
+    if (cutoutBox) cutoutBox.hidden = true;
+    if (cutoutPreviewImg) { cutoutPreviewImg.hidden = true; cutoutPreviewImg.removeAttribute('src'); }
+    if (cutoutSpinner) cutoutSpinner.hidden = true;
+    if (cutoutToggle) cutoutToggle.hidden = true;
+    if (cutoutStatus) cutoutStatus.textContent = '';
+  }
+  function beginCutoutUI() {
+    if (!cutoutBox) return;
+    cutoutBox.hidden = false;
+    cutoutPreviewImg.hidden = true;
+    cutoutPreviewImg.removeAttribute('src');
+    cutoutSpinner.hidden = false;
+    cutoutToggle.hidden = true;
+    cutoutStatus.textContent = '단비 누끼 따는 중... (처음 한 번만 10~20초 걸려요)';
+  }
+  function cutoutProgressText(key, cur, total) {
+    var pct = (total > 0 && cur >= 0) ? Math.min(100, Math.round((cur / total) * 100)) : null;
+    var base = (key && String(key).indexOf('compute') === 0) ? '단비 누끼 다듬는 중... ' : '단비 누끼 따는 중... ';
+    return base + (pct != null ? pct + '% ' : '') + '(처음 한 번만 10~20초 걸려요)';
+  }
+  function showCutoutDone() {
+    cutoutPreviewImg.src = cutoutDataUrl;
+    cutoutPreviewImg.hidden = false;
+    cutoutSpinner.hidden = true;
+    cutoutToggle.hidden = false;
+    setCutoutRadio(cutoutMode === 'cutout' ? 'cutout' : 'original');
+    cutoutStatus.textContent = cutoutMode === 'cutout'
+      ? '누끼를 땄어요! 마음에 안 들면 ‘원본으로 쓰기’를 눌러 주세요.'
+      : '원본으로 쓰기로 골라 뒀어요. 마음이 바뀌면 ‘누끼 (하늘색 배경)’을 누르세요.';
+  }
+  function showCutoutFailed() {
+    cutoutBox.hidden = false;
+    cutoutPreviewImg.hidden = true;
+    cutoutPreviewImg.removeAttribute('src');
+    cutoutSpinner.hidden = true;
+    cutoutToggle.hidden = true;
+    cutoutStatus.textContent = '자동 누끼에 실패해서 원본으로 올릴게요.';
+  }
+  if (cutoutToggle) {
+    cutoutToggle.addEventListener('change', function (ev) {
+      var t = ev.target;
+      if (!t || t.name !== 'cutoutMode') return;
+      cutoutMode = (t.value === 'cutout') ? 'cutout' : 'original';
+      cutoutUserChoice = cutoutMode;
+      if (cutoutProcessing) {
+        cutoutStatus.textContent = cutoutMode === 'cutout'
+          ? '단비 누끼 따는 중... (처음 한 번만 10~20초 걸려요)'
+          : '원본으로 저장할게요. 누끼가 나오면 다시 ‘누끼 (하늘색 배경)’을 고를 수 있어요.';
+      } else if (cutoutDataUrl) {
+        cutoutStatus.textContent = cutoutMode === 'cutout'
+          ? '누끼를 땄어요! 마음에 안 들면 ‘원본으로 쓰기’를 눌러 주세요.'
+          : '원본으로 쓰기로 골라 뒀어요. 저장하면 홈·달력에도 원본 사진이 보여요.';
+      }
+    });
+  }
+  function withTimeout(promise, ms, label) {
+    return new Promise(function (resolve, reject) {
+      var done = false;
+      var timer = window.setTimeout(function () {
+        if (done) return;
+        done = true;
+        reject(new Error(label || 'timeout'));
+      }, ms);
+      Promise.resolve(promise).then(function (v) {
+        if (done) return;
+        done = true;
+        window.clearTimeout(timer);
+        resolve(v);
+      }, function (e) {
+        if (done) return;
+        done = true;
+        window.clearTimeout(timer);
+        reject(e);
+      });
+    });
+  }
+  function blobToDataUrl(blob) {
+    return new Promise(function (resolve, reject) {
+      var r = new FileReader();
+      r.onload = function () { resolve(r.result); };
+      r.onerror = function () { reject(new Error('read failed')); };
+      r.readAsDataURL(blob);
+    });
+  }
+  function loadBlobImage(blob) {
+    return new Promise(function (resolve, reject) {
+      var url = URL.createObjectURL(blob);
+      var img = new Image();
+      img.onload = function () { URL.revokeObjectURL(url); resolve(img); };
+      img.onerror = function () { URL.revokeObjectURL(url); reject(new Error('image decode failed')); };
+      img.src = url;
+    });
+  }
+  function loadCutoutModule() {
+    if (!cutoutModulePromise) {
+      cutoutModulePromise = import(/* webpackIgnore: true */ CUTOUT_IMG_MODULE).catch(function (e) {
+        cutoutModulePromise = null;
+        throw e;
+      });
+    }
+    return cutoutModulePromise;
+  }
+  /* 투명 PNG(배경 제거 결과) → #86CEE7 하늘색 정사각 배경 + 가운데 정렬 + 흰 스티커 테두리 PNG */
+  async function composeSkyCutout(sourceBlob) {
+    var img = await loadBlobImage(sourceBlob);
+    var nw = img.naturalWidth || img.width, nh = img.naturalHeight || img.height;
+    if (!(nw > 0) || !(nh > 0)) throw new Error('empty image');
+    var maxSrc = 1024;
+    var sc = Math.min(1, maxSrc / Math.max(nw, nh));
+    var sw = Math.max(1, Math.round(nw * sc)), sh = Math.max(1, Math.round(nh * sc));
+    var tmp = document.createElement('canvas');
+    tmp.width = sw; tmp.height = sh;
+    var tctx = tmp.getContext('2d');
+    tctx.clearRect(0, 0, sw, sh);
+    tctx.imageSmoothingEnabled = true;
+    tctx.imageSmoothingQuality = 'high';
+    tctx.drawImage(img, 0, 0, sw, sh);
+    var data = tctx.getImageData(0, 0, sw, sh).data;
+    var minX = sw, minY = sh, maxX = -1, maxY = -1;
+    for (var y = 0; y < sh; y++) {
+      var row = y * sw * 4;
+      for (var x = 0; x < sw; x++) {
+        if (data[row + x * 4 + 3] > 48) {
+          if (x < minX) minX = x;
+          if (x > maxX) maxX = x;
+          if (y < minY) minY = y;
+          if (y > maxY) maxY = y;
+        }
+      }
+    }
+    if (maxX < minX || maxY < minY) throw new Error('no subject');
+    var bw = maxX - minX + 1, bh = maxY - minY + 1;
+    var S = CUTOUT_SIZE;
+    var margin = S * 0.075;
+    var avail = S - margin * 2;
+    var k = Math.min(avail / bw, avail / bh);
+    var dw = Math.max(1, Math.round(bw * k)), dh = Math.max(1, Math.round(bh * k));
+    var dx = Math.round((S - dw) / 2), dy = Math.round((S - dh) / 2);
+    var subj = document.createElement('canvas');
+    subj.width = S; subj.height = S;
+    var sctx = subj.getContext('2d');
+    sctx.imageSmoothingEnabled = true;
+    sctx.imageSmoothingQuality = 'high';
+    sctx.drawImage(tmp, minX, minY, bw, bh, dx, dy, dw, dh);
+    var out = document.createElement('canvas');
+    out.width = S; out.height = S;
+    var octx = out.getContext('2d');
+    octx.fillStyle = CUTOUT_BG;
+    octx.fillRect(0, 0, S, S);
+    /* 은은한 흰색 스티커 테두리: 누끼 실루엣을 흰색으로 칠해 살짝 번지게 깐다 */
+    var white = document.createElement('canvas');
+    white.width = S; white.height = S;
+    var wctx = white.getContext('2d');
+    wctx.drawImage(subj, 0, 0);
+    wctx.globalCompositeOperation = 'source-in';
+    wctx.fillStyle = '#FFFFFF';
+    wctx.fillRect(0, 0, S, S);
+    var R = Math.max(4, Math.round(S * 0.009));
+    var steps = 20;
+    for (var i = 0; i < steps; i++) {
+      var ang = (Math.PI * 2 * i) / steps;
+      octx.drawImage(white, Math.round(Math.cos(ang) * R), Math.round(Math.sin(ang) * R));
+    }
+    octx.drawImage(subj, 0, 0);
+    return await new Promise(function (resolve, reject) {
+      out.toBlob(function (b) { if (b) resolve(b); else reject(new Error('toBlob failed')); }, 'image/png');
+    });
+  }
+  function startCutoutForPhoto(dataUrl) {
+    var job = ++cutoutJobId;
+    cutoutBlob = null;
+    cutoutDataUrl = null;
+    cutoutUserChoice = null;
+    cutoutMode = 'cutout';
+    cutoutProcessing = true;
+    beginCutoutUI();
+    var p = (async function () {
+      var mod = await withTimeout(loadCutoutModule(), CUTOUT_TIMEOUT_MS, 'cdn timeout');
+      if (job !== cutoutJobId) return false;
+      var srcBlob = dataUrlToBlob(dataUrl);
+      var rawBlob = await withTimeout(mod.removeBackground(srcBlob, {
+        model: 'small',
+        output: { format: 'image/png' },
+        progress: function (key, cur, total) {
+          if (job !== cutoutJobId) return;
+          cutoutStatus.textContent = cutoutProgressText(key, cur, total);
+        }
+      }), CUTOUT_TIMEOUT_MS, 'ai timeout');
+      if (job !== cutoutJobId) return false;
+      var skyBlob = await composeSkyCutout(rawBlob);
+      if (job !== cutoutJobId) return false;
+      var du = await blobToDataUrl(skyBlob);
+      if (job !== cutoutJobId) return false;
+      cutoutBlob = skyBlob;
+      cutoutDataUrl = du;
+      cutoutProcessing = false;
+      if (cutoutUserChoice !== 'original') cutoutMode = 'cutout';
+      showCutoutDone();
+      return true;
+    })().catch(function () {
+      if (job !== cutoutJobId) return false;
+      cutoutProcessing = false;
+      cutoutBlob = null;
+      cutoutDataUrl = null;
+      cutoutMode = 'original';
+      showCutoutFailed();
+      return false;
+    });
+    activeCutoutPromise = p;
+    return p;
+  }
+  /* 검증용 훅(화면 동작에는 영향 없음) */
+  window.__dearDanbiCutout = { composeSkyCutout: composeSkyCutout, bg: CUTOUT_BG, size: CUTOUT_SIZE };
 
   function parseTags(raw) {
     var out = [];
@@ -1424,6 +1872,13 @@
     var targetId = editingId || ('u-' + Date.now());
     var saved = false;
     try {
+      /* 누끼를 아직 따고 있으면 잠깐(최대 20초)만 기다리고, 안 끝났으면 원본으로 저장 — 저장을 막지 않는다 */
+      if (photoData && cutoutMode === 'cutout' && cutoutProcessing && activeCutoutPromise) {
+        modalSubmit.textContent = '누끼 마무리 중...';
+        try { await withTimeout(activeCutoutPromise, 20000, 'cutout wait'); } catch (e) {}
+        if (cutoutProcessing) cutoutMode = 'original';
+        modalSubmit.textContent = '저장 중...';
+      }
       var photoUrl = useExistingPhoto ? originalPhotoUrl : null;
       if (photoData) {
         try {
@@ -1433,6 +1888,36 @@
           return;
         }
       }
+      /* 누끼(하늘색 배경) — 새 사진이면 방금 만든 누끼, 수정이면 기존 누끼 유지 / 원본 전환 */
+      var cutoutUrl = null;
+      if (photoUrl) {
+        if (photoData) {
+          if (cutoutMode === 'cutout' && cutoutBlob) {
+            try {
+              modalSubmit.textContent = '누끼 업로드 중...';
+              cutoutUrl = await uploadCutout(cutoutBlob);
+            } catch (e) {
+              cutoutUrl = null;
+            }
+          }
+        } else if (cutoutMode === 'cutout' && useExistingCutout && originalCutoutUrl) {
+          cutoutUrl = originalCutoutUrl;
+        }
+      }
+      /* 영상(선택) — 있으면 Storage 에 먼저 올리고 그 주소를 저장 */
+      var videoUrl = useExistingVideo ? originalVideoUrl : null;
+      if (videoFile) {
+        try {
+          modalSubmit.textContent = '영상 업로드 중...';
+          videoUrl = await uploadVideo(videoFile, targetId);
+        } catch (e) {
+          showError(e && (e.status === 413 || e.status === 400)
+            ? '영상 업로드에 실패했어요. 50MB 이하 mp4 · mov · webm 영상인지 확인해 주세요.'
+            : '영상 업로드에 실패했어요. 잠시 후 다시 시도해 주세요.');
+          return;
+        }
+      }
+      modalSubmit.textContent = '저장 중...';
       var nowIso = new Date().toISOString();
       var row = {
         entry_date: dateVal,
@@ -1441,6 +1926,8 @@
         mood: moodKey,
         mood_sticker: stickerSrc(moodKey),
         photo_url: photoUrl,
+        cutout_url: cutoutUrl,
+        video_url: videoUrl,
         tags: tags,
         stickers: selectedStickers.slice(0, STICKER_MAX),
         updated_at: nowIso
@@ -1448,6 +1935,8 @@
       if (wasEditing) {
         await apiUpdateEntry(editingId, row);
         if (originalPhotoUrl && originalPhotoUrl !== photoUrl) await removeStoredPhoto(originalPhotoUrl);
+        if (originalCutoutUrl && originalCutoutUrl !== cutoutUrl) await removeStoredCutout(originalCutoutUrl);
+        if (originalVideoUrl && originalVideoUrl !== videoUrl) await removeStoredVideo(originalVideoUrl);
         showToast('일기를 수정했어요! ✎');
       } else {
         row.id = targetId;
@@ -1457,6 +1946,8 @@
         showToast('오늘 일기를 저장했어요! ✎');
       }
       saved = true;
+      cutoutJobId++;
+      cutoutProcessing = false;
       setFilter('all');
       var returnDate = formReturnDate;
       formReturnDate = null;

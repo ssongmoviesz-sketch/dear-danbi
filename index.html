@@ -533,6 +533,33 @@
             <button type="button" class="upload-remove" id="uploadRemove" aria-label="사진 빼기">×</button>
           </div>
         </div>
+        <div class="cutout-box" id="cutoutBox" hidden>
+          <div class="cutout-shot" aria-hidden="true">
+            <img id="cutoutPreviewImg" alt="하늘색 배경 누끼 미리 보기" hidden>
+            <span class="cutout-spinner" id="cutoutSpinner" hidden></span>
+          </div>
+          <div class="cutout-info">
+            <p class="cutout-status" id="cutoutStatus" role="status" aria-live="polite">단비 누끼 따는 중... (처음 한 번만 10~20초 걸려요)</p>
+            <div class="cutout-toggle" id="cutoutToggle" role="radiogroup" aria-label="홈·달력에 보여 줄 사진 고르기" hidden>
+              <label class="cutout-opt"><input type="radio" name="cutoutMode" value="cutout" checked><span>누끼 (하늘색 배경)</span></label>
+              <label class="cutout-opt"><input type="radio" name="cutoutMode" value="original"><span>원본으로 쓰기</span></label>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="field">
+        <label for="fVideo">단비 영상 첨부 <small>(선택 · 최대 50MB · mp4 / mov / webm)</small></label>
+        <div class="upload-row">
+          <label class="upload-btn upload-btn-video" for="fVideo"><span aria-hidden="true">＋</span> 영상 고르기</label>
+          <input class="sr-only" type="file" id="fVideo" name="video" accept="video/mp4,video/quicktime,video/webm">
+          <div class="upload-preview video-preview" id="videoPreview" hidden>
+            <video id="videoPreviewEl" controls playsinline muted preload="metadata"></video>
+            <button type="button" class="upload-remove" id="videoRemove" aria-label="영상 빼기">×</button>
+          </div>
+          <button type="button" class="video-remove-btn" id="videoRemoveBtn" hidden>영상 빼기</button>
+        </div>
+        <p class="upload-status" id="videoStatus" hidden></p>
       </div>
 
       <div class="field">
