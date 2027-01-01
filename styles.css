@@ -1424,8 +1424,16 @@ button.todo-box:active{transform:none}
 .todo-add-btn{box-shadow:3px 3px 0 var(--ink)}
 .todo-add-btn:disabled{opacity:.55; cursor:default; transform:none}
 
-/* 데스크톱 넓은 화면: 오늘 할일과 오늘 상태를 좌우로 나란히 */
+/* 데스크톱 넓은 화면: 오늘 단비는 한 화면에 들어오도록 지면 여백을 다듬고, 오늘 할일과 오늘 상태를 좌우로 나란히 */
 @media (min-width: 1061px){
+  .notice{padding:16px 0 20px}
+  .today-book{padding:8px 18px 24px 12px}
+  .today-sheet{padding:18px 30px}
+  .today-layout{row-gap:12px}
+  .today-kicker{margin-bottom:5px}
+  .today-underline{margin:4px 0 8px 2px}
+  .today-profile{grid-template-columns:minmax(0,236px) minmax(0,1fr); column-gap:30px}
+  .collage-stage{max-width:236px}
   .today-body{display:grid; grid-template-columns:minmax(0,.92fr) minmax(0,1.08fr); column-gap:30px; align-items:start}
   .today-body > .today-todos{grid-column:1}
   .today-body > .today-moods{grid-column:2}
