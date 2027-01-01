@@ -369,11 +369,11 @@
           '<h3 class="diary-title">' + esc(entry.title) + '</h3>' +
           '<p class="diary-text">' + esc(entry.text) + '</p>' +
           '<ul class="diary-tags">' + tags + '</ul>' +
-          adminBtns +
           '<svg class="doodle card-doodle cd-star" aria-hidden="true"><use href="#i-star"/></svg>' +
           '<svg class="doodle card-doodle cd-heart" aria-hidden="true"><use href="#i-heart"/></svg>' +
         '</div>' +
         cardStickersHTML(entry) +
+        adminBtns +
       '</article>';
   }
 
