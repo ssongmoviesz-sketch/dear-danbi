@@ -1119,7 +1119,7 @@ body.is-admin .diary-mood{margin-right:72px}
 .sticker-field{border:0; padding:0; margin:0 0 13px; min-width:0}
 .sticker-field legend{display:block; margin-bottom:4px; padding:0; font-family:var(--font-grotesk); font-weight:700; font-size:12.5px}
 .sticker-field legend small{font-weight:400; color:var(--muted); font-size:11px}
-.compose-preview{position:relative; margin:16px 12px 20px; filter:drop-shadow(0 6px 7px rgba(30,36,43,.15))}
+.compose-preview{position:relative; margin:26px 14px 22px; filter:drop-shadow(0 6px 7px rgba(30,36,43,.15))}
 .cp-paper{
   position:relative; padding:22px 14px 14px 26px; background-color:#FFFDF6;
   background-image:
@@ -1143,10 +1143,10 @@ body.is-admin .diary-mood{margin-right:72px}
 .cp-text{display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; margin:0; font-family:var(--font-pen); font-size:16px; line-height:1.28; color:#283038; word-break:keep-all}
 .cp-title.is-placeholder,.cp-text.is-placeholder{color:#93A6B3}
 .cp-sticker{position:absolute; display:block; height:auto; pointer-events:none; filter:drop-shadow(0 3px 3px rgba(30,36,43,.28))}
-.cp-sticker[data-slot="0"]{width:62px; top:-16px; right:-11px; transform:rotate(8deg)}
-.cp-sticker[data-slot="1"]{width:64px; bottom:-15px; left:-8px; transform:rotate(-8deg)}
-.cp-sticker[data-slot="2"]{width:54px; bottom:-13px; right:2px; transform:rotate(6deg)}
-.cp-sticker[data-slot="3"]{width:54px; top:-13px; left:-2px; transform:rotate(-9deg)}
+.cp-sticker[data-slot="0"]{width:58px; top:-24px; right:-12px; transform:rotate(8deg)}
+.cp-sticker[data-slot="1"]{width:64px; bottom:-16px; left:-10px; transform:rotate(-8deg)}
+.cp-sticker[data-slot="2"]{width:52px; bottom:-14px; right:0; transform:rotate(6deg)}
+.cp-sticker[data-slot="3"]{width:48px; top:-22px; left:-12px; transform:rotate(-9deg)}
 .sticker-picker{display:grid; grid-template-columns:repeat(7, minmax(0,1fr)); gap:6px}
 .pick-sticker{position:relative; aspect-ratio:1/1; display:grid; place-items:center; padding:4px; border:1.5px dashed #AFD3E6; border-radius:12px; background:radial-gradient(circle at 50% 42%, #EEF9FE 0%, #CEEAF7 100%); cursor:pointer; transition:transform .14s, border-color .14s, box-shadow .14s, background .14s, opacity .14s; -webkit-tap-highlight-color:transparent}
 .pick-sticker img{display:block; width:100%; height:100%; object-fit:contain; pointer-events:none; filter:drop-shadow(0 2px 1px rgba(30,36,43,.18))}
@@ -1251,7 +1251,7 @@ body.is-admin .diary-mood{margin-right:72px}
   .day-actions .btn{padding:10px 13px; font-size:12.5px}
 
   /* sticker decorate mobile */
-  .compose-preview{margin:16px 8px 18px}
+  .compose-preview{margin:24px 8px 20px}
   .cp-paper{padding:19px 10px 11px 21px}
   .cp-date{font-size:21px}
   .cp-mood{font-size:12px; padding:1px 7px 1px 2px}
@@ -1259,10 +1259,10 @@ body.is-admin .diary-mood{margin-right:72px}
   .cp-photo{width:62px; height:62px}
   .cp-title{font-size:17.5px}
   .cp-text{font-size:14.5px}
-  .cp-sticker[data-slot="0"]{width:52px; top:-11px; right:-4px}
-  .cp-sticker[data-slot="1"]{width:54px; bottom:-12px; left:-4px}
-  .cp-sticker[data-slot="2"]{width:46px; bottom:-10px; right:4px}
-  .cp-sticker[data-slot="3"]{width:46px; top:-11px; left:0}
+  .cp-sticker[data-slot="0"]{width:50px; top:-21px; right:-8px}
+  .cp-sticker[data-slot="1"]{width:54px; bottom:-14px; left:-6px}
+  .cp-sticker[data-slot="2"]{width:44px; bottom:-11px; right:2px}
+  .cp-sticker[data-slot="3"]{width:42px; top:-19px; left:-8px}
   .sticker-picker{grid-template-columns:repeat(5, minmax(0,1fr)); gap:5px}
   .pick-sticker{padding:4px; border-radius:10px}
 }
