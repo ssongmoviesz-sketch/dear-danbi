@@ -447,8 +447,6 @@
   /* ---------- calendar (홈: 단비 일기 달력) ---------- */
   var calGrid = document.getElementById('calGrid');
   var calMonthEl = document.getElementById('calMonth');
-  var calMonthCount = document.getElementById('calMonthCount');
-  var calJumps = document.getElementById('calJumps');
   var calPrev = document.getElementById('calPrev');
   var calNext = document.getElementById('calNext');
 
@@ -461,47 +459,15 @@
     });
     return map;
   }
-  function monthLabel(key) { return String(key).replace('-', '.'); }
-  function monthsWithEntries() {
-    var map = {};
-    entries.forEach(function (e) {
-      var k = String(e.date || '').slice(0, 7);
-      if (k.length === 7) map[k] = (map[k] || 0) + 1;
-    });
-    return map;
-  }
-  function renderCalJumps() {
-    if (!calJumps) return;
-    var map = monthsWithEntries();
-    var curKey = calYear + '-' + pad2(calMonth + 1);
-    var todayKey = todayStr().slice(0, 7);
-    var keys = Object.keys(map).sort();
-    var prevKey = null, nextKey = null;
-    keys.forEach(function (k) {
-      if (k < curKey) prevKey = k;
-      if (k > curKey && !nextKey) nextKey = k;
-    });
-    var html = '';
-    if (curKey !== todayKey) html += '<button class="cal-jump is-today" type="button" data-jump="' + todayKey + '">오늘 · ' + monthLabel(todayKey) + '</button>';
-    if (prevKey) html += '<button class="cal-jump" type="button" data-jump="' + prevKey + '">‹ ' + monthLabel(prevKey) + ' · 일기 ' + map[prevKey] + '편</button>';
-    if (nextKey) html += '<button class="cal-jump" type="button" data-jump="' + nextKey + '">' + monthLabel(nextKey) + ' · 일기 ' + map[nextKey] + '편 ›</button>';
-    calJumps.innerHTML = html;
-    calJumps.hidden = !html;
-  }
-
   function renderCalendar() {
     if (!calGrid) return;
     calRendered = true;
     var map = entriesByDate();
     var y = calYear, m = calMonth;
-    var ym = y + '-' + pad2(m + 1);
     calMonthEl.textContent = y + '.' + pad2(m + 1);
     var first = new Date(y, m, 1);
     var daysInMonth = new Date(y, m + 1, 0).getDate();
     var startDow = first.getDay();
-    var monthEntries = 0;
-    Object.keys(map).forEach(function (d) { if (d.slice(0, 7) === ym) monthEntries += map[d].length; });
-    calMonthCount.textContent = '이 달 일기 ' + monthEntries + '편';
 
     var today = todayStr();
     var html = '';
@@ -527,16 +493,8 @@
       html += '</button>';
     }
     calGrid.innerHTML = html;
-    renderCalJumps();
   }
 
-  function jumpCalendarToMonth(ymKey) {
-    var m = /^(\d{4})-(\d{2})$/.exec(ymKey || '');
-    if (!m) return;
-    calYear = +m[1];
-    calMonth = +m[2] - 1;
-    renderCalendar();
-  }
   function jumpCalendarToDate(dateStr) {
     var m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(dateStr || '');
     if (!m) return;
@@ -553,11 +511,6 @@
 
   if (calPrev) calPrev.addEventListener('click', function () { stepMonth(-1); });
   if (calNext) calNext.addEventListener('click', function () { stepMonth(1); });
-  if (calJumps) calJumps.addEventListener('click', function (ev) {
-    var btn = ev.target.closest('[data-jump]');
-    if (!btn) return;
-    jumpCalendarToMonth(btn.getAttribute('data-jump'));
-  });
   if (calGrid) calGrid.addEventListener('click', function (ev) {
     var cell = ev.target.closest('.cal-cell');
     if (!cell || cell.classList.contains('is-blank')) return;
@@ -601,6 +554,9 @@
   var tWalk = document.getElementById('tWalk');
   var tTodoEditor = document.getElementById('tTodoEditor');
   var tTodoAdd = document.getElementById('tTodoAdd');
+  var marqueeTrack = document.getElementById('marqueeTrack');
+  var marqueeKey = null;        // 지금 띠지에 올라간 내용 키 (같으면 애니메이션을 다시 시작하지 않음)
+  var marqueeResizeTimer = null;
 
   var todayRow = null;          // 지금 보여 주는 오늘(또는 최근) 기록 행
   var todayLoaded = false;
@@ -615,15 +571,64 @@
     raw.forEach(function (t, i) {
       if (typeof t === 'string') {
         var s = t.trim();
-        if (s) list.push({ id: 't' + (i + 1), text: s.slice(0, 60), done: false });
+        if (s) list.push({ id: 't' + (i + 1), text: s.slice(0, 60), done: false, important: false });
         return;
       }
       if (!t || typeof t !== 'object') return;
       var text = String(t.text != null ? t.text : (t.label != null ? t.label : '')).replace(/\s+/g, ' ').trim();
       if (!text) return;
-      list.push({ id: String(t.id || ('t' + (i + 1))), text: text.slice(0, 60), done: !!t.done });
+      // important: optional boolean (기존 데이터에 없으면 false)
+      list.push({ id: String(t.id || ('t' + (i + 1))), text: text.slice(0, 60), done: !!t.done, important: !!t.important });
     });
     return list.slice(0, 8);
+  }
+
+  /* ---------- 노란 띠지 (표지 아래) — 오늘 꼭 해야 되는 일 게시 ----------
+     형식: DEAR DANBI ⭐️ 디어단비 ⭐️ {⭐ important && !done 인 할일들...}
+     두 겹(group 2개)으로 붙여 translateX(-50%) 무한 루프 → 끊김·툄 없음 */
+  function marqueeTokens() {
+    var todos = normalizeTodos(todayRow && todayRow.todos);
+    var important = todos.filter(function (t) { return t.important && !t.done; })
+      .map(function (t) { return t.text; });
+    return ['DEAR DANBI', '디어단비'].concat(important);
+  }
+
+  function marqueeSequenceHTML(tokens) {
+    var sep = '<b class="mq-sep" aria-hidden="true">⭐️</b>';
+    return tokens.map(function (text, i) {
+      var cls = 'mq-item' + (i === 0 ? ' is-brand' : (i === 1 ? ' is-ko' : ' is-todo'));
+      return '<span class="' + cls + '">' + esc(text) + '</span>' + sep;
+    }).join('');
+  }
+
+  function renderMarquee(force) {
+    if (!marqueeTrack) return;
+    var tokens = marqueeTokens();
+    var key = tokens.join('\u0001');
+    if (!force && key === marqueeKey) return;
+    marqueeKey = key;
+    var one = marqueeSequenceHTML(tokens);
+    // 한 묶음의 실제 너비를 재서, 화면보다 넓어질 때까지 반복 → 어느 화면에서도 빈 구간 없음
+    marqueeTrack.innerHTML = '<span class="mq-group">' + one + '</span>';
+    var unitW = marqueeTrack.firstChild ? marqueeTrack.firstChild.getBoundingClientRect().width : 0;
+    if (!(unitW > 0)) unitW = 360;
+    var vw = Math.max(window.innerWidth || 390, 320);
+    var repeats = Math.max(1, Math.ceil((vw * 1.35) / unitW));
+    var group = new Array(repeats + 1).join(one);
+    marqueeTrack.innerHTML =
+      '<span class="mq-group">' + group + '</span>' +
+      '<span class="mq-group" aria-hidden="true">' + group + '</span>';
+    // 일정한 속도(약 58px/s)로 흐르도록 묶음 너비에 따라 시간 계산
+    marqueeTrack.style.animationDuration = Math.max(16, Math.round((unitW * repeats) / 58)) + 's';
+  }
+
+  window.addEventListener('resize', function () {
+    if (!marqueeTrack) return;
+    window.clearTimeout(marqueeResizeTimer);
+    marqueeResizeTimer = window.setTimeout(function () { renderMarquee(true); }, 180);
+  });
+  if (document.fonts && document.fonts.ready) {
+    document.fonts.ready.then(function () { renderMarquee(true); });
   }
 
   /* 단비 만 나이 (한국 시간 오늘 기준 · 생일 2024.5.25 → 2027.01.01 에는 "2세") */
@@ -688,6 +693,7 @@
     var today = kstTodayStr();
     if (todayDateText) todayDateText.textContent = dateBadgeText(today);
     renderTodayProfile();
+    renderMarquee();
     var row = todayRow;
     var admin = isAdmin();
     var fallback = !!(row && row.status_date && row.status_date !== today);
@@ -701,6 +707,7 @@
 
     var todos = normalizeTodos(row && row.todos);
     var doneCount = todos.filter(function (t) { return t.done; }).length;
+    var starSvg = '<svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-star"/></svg>';
     var todoHtml = todos.length ? todos.map(function (t, i) {
       var box;
       if (admin) {
@@ -708,7 +715,15 @@
       } else {
         box = '<span class="todo-box" aria-hidden="true">✓</span>';
       }
-      return '<li class="today-todo' + (t.done ? ' is-done' : '') + '">' + box + '<span class="todo-text">' + esc(t.text) + '</span></li>';
+      var star = '';
+      if (t.important) {
+        if (admin) {
+          star = '<button class="todo-star" type="button" data-todo-imp="' + i + '" aria-pressed="true" aria-label="' + esc(t.text) + ' 중요 표시 해제" title="중요 표시 해제 (노란 띠지에서 빠져요)">' + starSvg + '</button>';
+        } else {
+          star = '<span class="todo-star is-static" role="img" aria-label="중요 표시" title="오늘 꼭 해야 될 일">' + starSvg + '</span>';
+        }
+      }
+      return '<li class="today-todo' + (t.done ? ' is-done' : '') + (t.important ? ' is-important' : '') + '">' + box + '<span class="todo-text">' + esc(t.text) + '</span>' + star + '</li>';
     }).join('') : '<li class="today-todo is-empty">아직 오늘 할일이 없어요.</li>';
 
     var statusHtml = STATUS_FIELDS.map(function (f) {
@@ -772,14 +787,17 @@
   }
 
   async function handleTodoToggle(ev) {
-    var btn = ev.target.closest('[data-todo-i]');
-    if (!btn || todaySaving) return;
+    var boxBtn = ev.target.closest('[data-todo-i]');
+    var starBtn = boxBtn ? null : ev.target.closest('[data-todo-imp]');
+    if ((!boxBtn && !starBtn) || todaySaving) return;
     if (!isAdmin()) return;
-    var idx = Number(btn.getAttribute('data-todo-i'));
+    var isStar = !!starBtn;
+    var idx = Number((boxBtn || starBtn).getAttribute(isStar ? 'data-todo-imp' : 'data-todo-i'));
     var prevRow = todayRow;
     var todos = normalizeTodos(prevRow && prevRow.todos);
     if (!todos[idx]) return;
-    todos[idx].done = !todos[idx].done;
+    if (isStar) todos[idx].important = !todos[idx].important;
+    else todos[idx].done = !todos[idx].done;
     var session = await freshAdminSession();
     if (!session) return;
     todaySaving = true;
@@ -800,7 +818,8 @@
       todayLoaded = true;
       todayError = false;
       renderToday();
-      showToast(todos[idx].done ? '할일 완료! 🐾' : '체크를 풀었어요.');
+      if (isStar) showToast(todos[idx].important ? '중요 할일로 표시했어요 ⭐' : '중요 표시를 풀었어요.');
+      else showToast(todos[idx].done ? '할일 완료! 🐾' : '체크를 풀었어요.');
     } catch (e) {
       todayRow = prevRow;
       renderToday();
@@ -823,10 +842,13 @@
 
   function renderTodoEditor() {
     if (!tTodoEditor) return;
+    var starSvg = '<svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-star"/></svg>';
     tTodoEditor.innerHTML = editTodos.map(function (t, i) {
+      var on = !!t.important;
       return '<div class="todo-edit-row" data-row="' + i + '">' +
         '<label class="todo-edit-check" title="완료 체크"><input type="checkbox" data-tdone' + (t.done ? ' checked' : '') + ' aria-label="' + esc(t.text || ('할일 ' + (i + 1))) + ' 완료"><span class="todo-edit-box" aria-hidden="true">✓</span></label>' +
         '<input type="text" data-ttext maxlength="40" value="' + esc(t.text || '') + '" placeholder="예: 저녁 빗질 &amp; 발 닦기" aria-label="할일 ' + (i + 1) + '">' +
+        '<button type="button" class="todo-edit-star" data-timp="' + i + '" aria-pressed="' + (on ? 'true' : 'false') + '" aria-label="' + (i + 1) + '번째 할일 ' + (on ? '중요 표시 해제' : '중요 표시 (오늘 꼭 해야 될 일)') + '" title="' + (on ? '중요 표시 해제' : '⭐ 중요 표시 — 오늘 꼭 해야 될 일로 노란 띠지에 올라가요') + '">' + starSvg + '</button>' +
         '<button type="button" class="todo-edit-del" data-tremove="' + i + '" aria-label="' + (i + 1) + '번째 할일 지우기">×</button>' +
       '</div>';
     }).join('');
@@ -844,8 +866,8 @@
     tAppetite.value = String(row.appetite_label || '');
     tWalk.value = String(row.walk_label || '');
     var todos = normalizeTodos(row.todos);
-    if (!todos.length) todos = [{ id: '', text: '', done: false }];
-    editTodos = todos.map(function (t) { return { id: t.id || '', text: t.text || '', done: !!t.done }; });
+    if (!todos.length) todos = [{ id: '', text: '', done: false, important: false }];
+    editTodos = todos.map(function (t) { return { id: t.id || '', text: t.text || '', done: !!t.done, important: !!t.important }; });
     renderTodoEditor();
     todayHideError();
     todayModal.hidden = false;
@@ -888,16 +910,27 @@
     if (editTodos[i]) editTodos[i].done = ev.target.checked;
   });
   tTodoEditor.addEventListener('click', function (ev) {
+    var starBtn = ev.target.closest('[data-timp]');
+    if (starBtn) {
+      var si = Number(starBtn.getAttribute('data-timp'));
+      if (editTodos[si]) {
+        editTodos[si].important = !editTodos[si].important;
+        renderTodoEditor();
+        var again = tTodoEditor.querySelector('[data-timp="' + si + '"]');
+        if (again) again.focus();
+      }
+      return;
+    }
     var rm = ev.target.closest('[data-tremove]');
     if (!rm) return;
     var i = Number(rm.getAttribute('data-tremove'));
     editTodos.splice(i, 1);
-    if (!editTodos.length) editTodos.push({ id: '', text: '', done: false });
+    if (!editTodos.length) editTodos.push({ id: '', text: '', done: false, important: false });
     renderTodoEditor();
   });
   tTodoAdd.addEventListener('click', function () {
     if (editTodos.length >= TODO_MAX) return;
-    editTodos.push({ id: '', text: '', done: false });
+    editTodos.push({ id: '', text: '', done: false, important: false });
     renderTodoEditor();
     var inputs = tTodoEditor.querySelectorAll('[data-ttext]');
     if (inputs.length) inputs[inputs.length - 1].focus();
@@ -917,7 +950,7 @@
     editTodos.forEach(function (t) {
       var text = String(t.text || '').replace(/\s+/g, ' ').trim();
       if (!text) return;
-      todos.push({ id: t.id || ('n' + Math.random().toString(36).slice(2, 7)), text: text.slice(0, 40), done: !!t.done });
+      todos.push({ id: t.id || ('n' + Math.random().toString(36).slice(2, 7)), text: text.slice(0, 40), done: !!t.done, important: !!t.important });
     });
     if (!todos.length) { todayShowError('오늘 할일을 한 개 이상 적어 주세요.'); return; }
     if (todos.length > TODO_MAX) { todayShowError('할일은 최대 ' + TODO_MAX + '개까지 넣을 수 있어요.'); return; }

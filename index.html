@@ -56,7 +56,7 @@
         <h1 class="hero-title" id="heroTitle">
           <span class="ht-dear">Dear</span> <span class="ht-danbi">Danbi</span><span class="ht-dot">,</span>
         </h1>
-        <p class="hero-ko"><b>단비's</b> 하루 다이어리</p>
+        <p class="hero-ko"><b>단비's</b> 하루하루 다이어리</p>
         <p class="hero-desc">2024년 5월 25일 태어난 마마보이. 사람을 좋아하고, 간식 봉지 소리만 들어도 달려오는 단비의 사진과 일기, 애착템, 그리고 귀여운 스티커를 한 권에 담았어요.</p>
         <div class="hero-cta">
           <a class="btn btn-ink btn-lg hero-go-howto" href="#howto"><span aria-hidden="true">📘</span> 단비 사용법</a>
@@ -94,6 +94,11 @@
     </div>
     <a class="hero-scroll mono" href="#notice"><span>SCROLL</span><i aria-hidden="true">↓</i></a>
   </section>
+
+  <!-- marquee (노란 띠지) — 오늘 꼭 해야 되는 일(⭐ 중요 표시 & 미완료)이 무한 스크롤 (app.js renderMarquee) -->
+  <div class="marquee" id="marquee" aria-hidden="true">
+    <div class="marquee-track" id="marqueeTrack"></div>
+  </div>
 
   <!-- ============ 2. 오늘 단비는 — x-diary 다꾸 콜라주 (프로필 · 할일 · 상태) ============ -->
   <section class="notice today-page" id="notice" aria-labelledby="noticeTitle">
@@ -163,7 +168,6 @@
     <div class="wrap">
       <header class="sec-head cal-head">
         <div>
-          <div class="kicker mono"><span class="kicker-no">DAY</span> DIARY CALENDAR · 매일의 기록</div>
           <h2 class="sec-title cal-title" id="calTitle">단비 일기 <span class="hl">달력</span></h2>
         </div>
         <p class="sec-sub">매일 쓴 단비의 일기를 달력 한 칸에 <b>사진과 제목만</b> 작게 담았어요. 날짜를 콕 누르면 그날의 다꾸 일기가 펼쳐져요.</p>
@@ -175,11 +179,9 @@
             <button class="cal-arrow" type="button" id="calPrev" aria-label="이전 달">‹</button>
             <div class="cal-month-box">
               <h3 class="cal-month" id="calMonth" aria-live="polite">2027.01</h3>
-              <span class="cal-month-count" id="calMonthCount">이 달 일기 1편</span>
             </div>
             <button class="cal-arrow" type="button" id="calNext" aria-label="다음 달">›</button>
           </div>
-          <div class="cal-jumps" id="calJumps"></div>
         </div>
         <div class="cal-weekdays" aria-hidden="true">
           <span class="sun">일</span><span>월</span><span>화</span><span>수</span><span>목</span><span>금</span><span class="sat">토</span>
@@ -451,8 +453,16 @@
       <span>ISSUE 01</span><span>VOL. 2027</span><span>2024.05.25 — FOREVER</span>
     </div>
     <div class="foot-right">
-      <div class="barcode barcode-light" aria-hidden="true"></div>
-      <p class="mono">MADE WITH ♥ FOR 단비</p>
+      <!-- 실제 스캔되는 QR + 바코드 라벨 스티커 (https://dear-danbi.vercel.app · ecc=L · 25×25 모듈 + 4모듈 여백) -->
+      <div class="foot-qr" role="group" aria-label="디어단비 QR 코드 — 스캔하면 dear-danbi.vercel.app 으로 열려요">
+        <img class="foot-qr-img" src="assets/img/footer-qr.png" width="99" height="99" alt="https://dear-danbi.vercel.app 로 연결되는 디어단비 QR코드">
+        <div class="foot-qr-side" aria-hidden="true">
+          <span class="foot-qr-bars"></span>
+          <span class="foot-qr-cap mono">SCAN → DEAR-DANBI.VERCEL.APP</span>
+          <span class="foot-qr-vol mono">VOL. 2027 · SCAN TO OPEN</span>
+        </div>
+      </div>
+      <p class="foot-made mono">MADE WITH ♥ FOR 단비</p>
     </div>
   </div>
 </footer>
@@ -588,7 +598,7 @@
       </fieldset>
 
       <fieldset class="today-form-todos">
-        <legend>오늘 할일 <small>(최대 5개 · 체크하고 지울 수 있어요)</small></legend>
+        <legend>오늘 할일 <small>(최대 5개 · ⭐를 누르면 ‘오늘 꼭 해야 될 일’로 노란 띠지에 올라가요)</small></legend>
         <div class="todo-editor" id="tTodoEditor"></div>
         <button class="btn btn-line btn-sm todo-add-btn" type="button" id="tTodoAdd">＋ 할일 추가</button>
       </fieldset>

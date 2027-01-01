@@ -849,6 +849,7 @@ button,input,textarea{font:inherit; color:inherit}
 @media (prefers-reduced-motion: reduce){
   html{scroll-behavior:auto}
   .hero-scroll i{animation:none}
+  .marquee-track{animation:none}
   .diary-card,.btn,.chip,.sticker-btn{transition:none}
   .modal,.toast{animation:none}
 }
@@ -1471,7 +1472,8 @@ button.todo-box:active{transform:none}
 }
 
 /* =====================================================================
-   V10 — 노란색 포인트 통일 (관리자 버튼 · 'Danbi' 타이틀 · 히어로 CTA 2개)
+   V10 — 노란색 포인트 통일 (관리자 버튼 · 'Danbi' 타이틀)
+   (히어로 CTA 2개의 노란색은 V12에서 흰색 계열로 복원 — 파일 끝 V12 블록 참고)
    ===================================================================== */
 
 /* 1) 헤더 관리자 버튼 — 노란 배경 (로그인 후 '로그아웃' 상태는 기존 하늘색 유지) */
@@ -1485,17 +1487,129 @@ body:not(.is-admin) .admin-btn:hover{background:#FFDF73}
 /* 2) 히어로 타이틀 'Danbi' — 노란 채움 (잉크 외곽선·그림자는 그대로) */
 .ht-danbi{color:var(--yellow)}
 
-/* 3) 히어로 '단비 사용법' (기존 btn-ink) — 노란 배경 + 잉크 글자 */
-.hero-cta .hero-go-howto{background:var(--yellow); color:var(--ink); box-shadow:4px 4px 0 var(--ink)}
-.hero-cta .hero-go-howto:hover{background:#FFDF73; box-shadow:6px 6px 0 var(--ink)}
+/* (V10의 히어로 CTA 2개 노란 배경 규칙은 V12 블록에서 흰색 계열로 되돌립니다) */
 
-/* 4) 히어로 '단비의 하루' (기존 btn-line) — 노란 배경 + 잉크 글자 */
-.hero-cta .hero-go-diary{background:var(--yellow); color:var(--ink); box-shadow:4px 4px 0 var(--ink)}
-.hero-cta .hero-go-diary:hover{background:#FFDF73; box-shadow:6px 6px 0 var(--ink)}
+/* =====================================================================
+   V12 — 흰색 CTA 복원 · 노란 띠지(중요 할일 연동) · ⭐ 중요 표시 · 달력 라벨 정리
+   ===================================================================== */
 
+/* 1) 히어로 CTA 2개 — 노란색에서 원래의 흰색 계열 배경으로 복원
+      (헤더 '관리자' 버튼 · 'Danbi' 타이틀의 노랑은 V10 그대로 유지) */
+.hero-cta .hero-go-howto,
+.hero-cta .hero-go-diary{background:#FFFFFF; color:var(--ink); box-shadow:4px 4px 0 var(--ink)}
+.hero-cta .hero-go-howto:hover,
+.hero-cta .hero-go-diary:hover{background:#F2F9FD; box-shadow:6px 6px 0 var(--ink)}
 @media (max-width: 760px){
   .hero-cta .hero-go-howto,
   .hero-cta .hero-go-diary{box-shadow:3px 3px 0 var(--ink)}
   .hero-cta .hero-go-howto:hover,
   .hero-cta .hero-go-diary:hover{box-shadow:5px 5px 0 var(--ink)}
+}
+
+/* 2) 표지 아래 노란 띠지 — 오늘 꼭 해야 되는 일(⭐ 중요 · 미완료)이 무한 루프 */
+.hero:has(+ .marquee){border-bottom:0}
+.marquee{
+  position:relative; z-index:5; overflow:clip;
+  background:var(--yellow);
+  border-top:2px solid var(--ink); border-bottom:2px solid var(--ink);
+}
+.marquee + .notice{border-top:0}
+.marquee-track{
+  display:flex; align-items:center; width:max-content; padding:11px 0;
+  animation:marqueeMove 30s linear infinite; will-change:transform;
+}
+.mq-group{display:flex; align-items:center; flex:none}
+.mq-group > *{flex:none; margin-right:24px}
+.mq-item{
+  font-family:var(--font-display); font-weight:800; font-size:21px; line-height:1;
+  letter-spacing:-.01em; color:var(--ink); white-space:nowrap;
+  font-variation-settings:"opsz" 90,"SOFT" 100;
+}
+.mq-item.is-ko,.mq-item.is-todo{font-family:var(--font-hand); font-weight:700; font-size:25px; letter-spacing:-.01em}
+.mq-sep{font-family:'Apple Color Emoji','Segoe UI Emoji','Noto Color Emoji',sans-serif; font-size:17px; line-height:1; font-weight:400; letter-spacing:0}
+@keyframes marqueeMove{from{transform:translateX(0)} to{transform:translateX(-50%)}}
+
+@media (max-width: 760px){
+  .marquee-track{padding:8px 0}
+  .mq-group > *{margin-right:18px}
+  .mq-item{font-size:17px}
+  .mq-item.is-ko,.mq-item.is-todo{font-size:20px}
+  .mq-sep{font-size:14px}
+}
+
+/* 3) 홈 '오늘 할일' — important ⭐ 표시 (관리자 로그인 시 누르면 바로 토글 · 비로그인은 읽기 전용) */
+.todo-star{
+  flex-shrink:0; margin-left:auto; width:22px; height:22px; padding:0; line-height:0;
+  display:grid; place-items:center; border:0; background:none;
+}
+.todo-star svg{display:block; width:100%; height:100%; fill:var(--yellow); stroke:var(--ink); stroke-width:1.7; stroke-linejoin:round; filter:drop-shadow(1px 1px 0 rgba(30,36,43,.32))}
+button.todo-star{cursor:pointer; border-radius:50%; transition:transform .12s; -webkit-tap-highlight-color:transparent}
+button.todo-star:hover{transform:scale(1.14) rotate(10deg)}
+button.todo-star:active{transform:scale(.94)}
+button.todo-star:focus-visible{outline:3px solid var(--sky-deep); outline-offset:1px}
+
+/* 4) 관리자 오늘 상태 수정 모달 — 할일 행 ⭐ 중요 토글 (활성: 노란 별 채움 / 비활성: 연한 빈 별) */
+.todo-editor{grid-template-columns:minmax(0,1fr)}
+.todo-edit-row{min-width:0}
+.todo-edit-row input[type=text]{width:0}
+.todo-edit-star{
+  flex-shrink:0; width:30px; height:30px; padding:0; display:grid; place-items:center;
+  border:0; border-radius:50%; background:none; cursor:pointer;
+  -webkit-tap-highlight-color:transparent; transition:transform .12s;
+}
+.todo-edit-star svg{display:block; width:23px; height:23px; fill:#FFFDF7; stroke:#B3C1CB; stroke-width:1.7; stroke-linejoin:round; transition:fill .12s, stroke .12s, filter .12s}
+.todo-edit-star:hover{transform:scale(1.08) rotate(8deg)}
+.todo-edit-star:active{transform:scale(.94)}
+.todo-edit-star:focus-visible{outline:3px solid var(--sky-deep); outline-offset:1px}
+.todo-edit-star[aria-pressed="true"] svg{fill:var(--yellow); stroke:var(--ink); filter:drop-shadow(1.5px 1.5px 0 rgba(30,36,43,.32))}
+
+@media (max-width: 760px){
+  .today-todo .todo-star{width:19px; height:19px}
+  .todo-edit-star{width:28px; height:28px}
+  .todo-edit-star svg{width:21px; height:21px}
+}
+
+/* 5) 달력 정리 — 제목 위 라벨·'이 달 일기 N편'·월 점프 알약 제거, '< 2027.01 >' 정중앙 정렬 */
+.cal-sec .cal-head .cal-title{margin-top:0}
+.cal-top{justify-content:center}
+.cal-nav-wrap{justify-content:center}
+.cal-month-box{gap:0}
+@media (max-width: 760px){
+  .cal-top{margin-bottom:8px}
+  .cal-nav-wrap{width:100%; justify-content:space-between}
+}
+
+/* 6) 푸터 — 장식 바코드 자리에 '실제 스캔되는 QR + 바코드 라벨' 스티커
+      QR은 절대 왜곡·회전·반투명·필터 금지 (갤럭시 기본 카메라 바로 인식용) */
+.foot-qr{
+  display:flex; align-items:center; gap:10px; padding:5px 11px 5px 5px;
+  background:#FFFFFF; color:var(--ink);
+  border:2px solid var(--ink); border-radius:8px; box-shadow:3px 3px 0 rgba(0,0,0,.45);
+}
+.foot-qr-img{
+  display:block; width:99px; height:99px; flex-shrink:0;
+  background:#FFFFFF; border:0; border-radius:0; padding:0; margin:0;
+  image-rendering:crisp-edges; image-rendering:pixelated;
+  transform:none !important; opacity:1 !important; filter:none !important;
+}
+.foot-qr-side{display:flex; flex-direction:column; align-items:flex-start; justify-content:center; gap:4px; min-width:0}
+.foot-qr-bars{
+  display:block; width:96px; height:36px;
+  background-image:repeating-linear-gradient(90deg,
+    #000 0 2px, transparent 2px 4px,
+    #000 4px 5px, transparent 5px 9px,
+    #000 9px 12px, transparent 12px 14px,
+    #000 14px 15px, transparent 15px 18px,
+    #000 18px 21px, transparent 21px 24px);
+  background-size:24px 100%; background-repeat:repeat-x;
+}
+.foot-qr-cap{display:block; font-size:6.8px; font-weight:500; letter-spacing:.06em; line-height:1.3; color:#111; white-space:nowrap}
+.foot-qr-vol{display:block; font-size:6px; letter-spacing:.1em; line-height:1.3; color:#4B5560; white-space:nowrap}
+.foot-made{margin:0; font-size:8.5px; letter-spacing:.12em; color:#A9BCCB}
+
+@media (max-width: 760px){
+  .foot-right{align-items:flex-start; gap:7px}
+  .foot-qr{gap:9px; padding:4px 10px 4px 4px}
+  .foot-qr-img{width:99px; height:99px}
+  .foot-qr-bars{height:32px}
 }
