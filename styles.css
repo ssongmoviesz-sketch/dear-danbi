@@ -1023,3 +1023,246 @@ body.is-admin .diary-mood{margin-right:72px}
   .diary-edit{top:16px; right:40px; width:24px; height:24px; font-size:12px}
   body.is-admin .diary-mood{margin-right:68px; padding-right:6px}
 }
+
+/* =====================================================================
+   V2 — 홈 달력 · 화면 분리(단비 사용법 / 단비의 하루) · 스티커 꾸미기
+   ===================================================================== */
+
+/* ---------- header nav = route buttons ---------- */
+.nav{display:flex; align-items:center; gap:6px; margin-left:auto}
+.nav a{font-family:var(--font-grotesk); font-weight:700; font-size:13.5px; letter-spacing:.01em; color:var(--ink); text-decoration:none; padding:7px 14px; border-radius:999px; border:1.5px solid transparent; white-space:nowrap; transition:background .15s, border-color .15s, box-shadow .15s, color .15s}
+.nav a:hover{color:var(--ink); border-color:var(--ink); background:var(--sky-pale)}
+.nav a.is-current{background:var(--ink); color:var(--cream); box-shadow:3px 3px 0 var(--sky-deep); border-color:var(--ink)}
+.nav a.is-current:hover{background:var(--ink); border-color:var(--ink)}
+
+/* ---------- views ---------- */
+.view-bar{padding:16px 0 14px; background:var(--cream); border-bottom:1.5px dashed var(--line)}
+.view-bar .wrap{display:flex; align-items:center; justify-content:space-between; gap:12px}
+.view-bar .view-label{font-size:10px; letter-spacing:.16em; color:var(--muted); white-space:nowrap}
+.view-diary .view-bar{background:#DCEFF7; border-bottom-color:#B9D8E8}
+.view-howto .profile{padding-top:46px}
+.view-diary .diary{padding-top:22px}
+.back-home{flex-shrink:0; text-decoration:none}
+
+/* ---------- hero v2 (compact so the home calendar peeks in) ---------- */
+.hero-inner{min-height:0; padding:14px 0 24px}
+.hero-visual{min-height:332px}
+.hero-blob{width:352px; height:352px}
+.cover-card{width:min(296px, 100%)}
+.hero-title{font-size:clamp(54px, 6.5vw, 86px); margin:12px 0 12px}
+.hero-ko{font-size:clamp(22px, 2.2vw, 28px)}
+.hero-desc{margin-bottom:18px}
+.hero-cta{gap:10px}
+.hero-cta .btn-lg{padding:14px 22px; font-size:14.5px}
+
+/* ---------- calendar (home) ---------- */
+.cal-sec{position:relative; overflow:clip; padding:28px 0 58px; background-color:var(--cream); background-image:url('assets/img/paper-fiber.png'); background-repeat:repeat}
+.cal-title .hl{display:inline-block; padding:0 5px; transform:rotate(-1deg); background:linear-gradient(transparent 56%, var(--yellow) 56% 92%, transparent 92%)}
+.cal-board{position:relative; padding:12px 20px 10px; background:#FFFDF7; border:2px solid var(--ink); border-radius:18px; box-shadow:10px 12px 0 var(--sky-deep); background-image:url('assets/img/paper-grain.png'); background-repeat:repeat}
+.cal-top{display:flex; align-items:center; justify-content:space-between; gap:8px 14px; flex-wrap:wrap; margin-bottom:6px}
+.cal-nav-wrap{display:flex; align-items:center; gap:10px}
+.cal-arrow{width:38px; height:38px; padding:0 0 3px; display:grid; place-items:center; border:2px solid var(--ink); border-radius:50%; background:var(--paper); color:var(--ink); font-family:var(--font-grotesk); font-weight:700; font-size:22px; line-height:1; cursor:pointer; box-shadow:2px 2px 0 var(--ink); transition:background .15s, transform .15s; -webkit-tap-highlight-color:transparent}
+.cal-arrow:hover{background:var(--sky-pale); transform:translate(-1px,-1px)}
+.cal-arrow:active{transform:none}
+.cal-month-box{display:flex; align-items:baseline; gap:10px; flex-wrap:wrap}
+.cal-month{margin:0; font-family:var(--font-display); font-weight:900; font-size:34px; line-height:1; letter-spacing:-.02em; font-variation-settings:"opsz" 100,"SOFT" 60}
+.cal-month-count{font-family:var(--font-hand); font-weight:700; font-size:19px; color:var(--sky-deep-2); white-space:nowrap}
+.cal-jumps{display:flex; align-items:center; gap:7px; flex-wrap:wrap}
+.cal-jump{display:inline-flex; align-items:center; gap:4px; padding:6px 11px; border:1.5px solid var(--ink); border-radius:999px; background:var(--paper); font-family:var(--font-grotesk); font-weight:700; font-size:11.5px; color:var(--ink); cursor:pointer; box-shadow:2px 2px 0 var(--sky); white-space:nowrap; transition:background .15s, transform .15s; -webkit-tap-highlight-color:transparent}
+.cal-jump:hover{background:var(--sky-pale); transform:translateY(-1px)}
+.cal-jump.is-today{background:var(--yellow); box-shadow:2px 2px 0 var(--ink)}
+.cal-weekdays{display:grid; grid-template-columns:repeat(7, minmax(0,1fr)); gap:6px; padding:0 1px; margin-bottom:4px}
+.cal-weekdays span{text-align:center; font-family:var(--font-mono); font-size:10px; letter-spacing:.14em; color:var(--muted); padding:4px 0}
+.cal-weekdays .sun{color:#D2543F}
+.cal-weekdays .sat{color:var(--sky-deep-2)}
+.cal-grid{display:grid; grid-template-columns:repeat(7, minmax(0,1fr)); gap:6px}
+.cal-cell{position:relative; display:flex; flex-direction:column; align-items:stretch; gap:4px; min-width:0; min-height:80px; padding:6px 7px 7px; border:1.5px solid #D9E5EC; border-radius:12px; background:rgba(255,255,255,.72); font:inherit; color:inherit; text-align:left; cursor:pointer; transition:transform .14s, border-color .14s, box-shadow .14s, background .14s; -webkit-tap-highlight-color:transparent}
+.cal-cell:hover{border-color:var(--ink); background:#fff; transform:translateY(-2px); box-shadow:2px 3px 0 var(--sky)}
+.cal-cell:active{transform:none}
+.cal-cell.is-blank{border:0; background:transparent; cursor:default; pointer-events:none}
+.cal-cell.has-entry{background:#F2FAFE; border:1.5px solid var(--ink); box-shadow:3px 3px 0 var(--sky-deep)}
+.cal-num{display:inline-grid; place-items:center; width:19px; height:19px; border-radius:50%; flex-shrink:0; font-family:var(--font-mono); font-weight:500; font-size:11px; line-height:1; color:var(--ink-2)}
+.cal-cell.is-sun .cal-num{color:#D2543F}
+.cal-cell.is-sat .cal-num{color:var(--sky-deep-2)}
+.cal-cell.is-today .cal-num{background:var(--coral); color:#fff; box-shadow:1.5px 1.5px 0 var(--ink)}
+.cal-entry{display:flex; flex-direction:row; align-items:center; gap:6px; min-width:0; flex:1; width:100%}
+.cal-thumb{display:block; width:42px; height:42px; max-width:42px; flex-shrink:0; border-radius:10px; overflow:hidden; border:1.5px solid var(--ink); background:var(--sky-pale); box-shadow:2px 2px 0 rgba(30,36,43,.18)}
+.cal-thumb img{display:block; width:100%; height:100%; object-fit:cover}
+.cal-thumb.is-sticker{background:radial-gradient(circle at 50% 44%, #F0FAFE 0%, #C4E6F5 100%)}
+.cal-thumb.is-sticker img{object-fit:contain; padding:3px}
+.cal-ttl{display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; flex:1; min-width:0; font-family:var(--font-hand); font-weight:700; font-size:14px; line-height:1.1; color:var(--ink); word-break:keep-all; text-align:left}
+.cal-more{position:absolute; top:4px; right:4px; padding:1px 5px; border:1.5px solid var(--ink); border-radius:99px; background:var(--coral); color:#fff; font-family:var(--font-mono); font-size:8px; line-height:1.4}
+.cal-foot{margin:10px 2px 0; font-size:9px; letter-spacing:.05em; color:var(--muted); text-align:right}
+
+/* ---------- diary list v2 (스티커 시트는 모달로 이동 → 목록은 3열) ---------- */
+.diary-list{display:grid; grid-template-columns:repeat(3, minmax(0,1fr)); gap:46px 32px; padding:6px 8px 16px; align-items:start}
+
+/* ---------- stickers on diary cards ---------- */
+.card-stickers{position:absolute; inset:0; z-index:7; pointer-events:none}
+.card-sticker{position:absolute; display:block; height:auto; filter:drop-shadow(0 4px 3px rgba(30,36,43,.28))}
+.card-sticker.slot-1{width:62px; top:-17px; right:-12px; transform:rotate(8deg)}
+.card-sticker.slot-2{width:66px; bottom:-15px; left:-12px; transform:rotate(-8deg)}
+.card-sticker.slot-3{width:54px; bottom:-10px; right:-6px; transform:rotate(6deg)}
+.card-sticker.slot-4{width:52px; top:-14px; left:-10px; transform:rotate(-9deg)}
+
+/* ---------- day detail modal (달력 날짜 클릭) ---------- */
+.modal-day{width:min(640px, 100%); overflow-x:hidden}
+.day-modal-title{font-size:31px; letter-spacing:-.01em}
+.day-list{display:grid; gap:34px; padding:14px 14px 18px}
+.day-list .diary-card{transform:none}
+.day-list .diary-card:hover{transform:none}
+.day-actions{display:flex; justify-content:flex-end; align-items:center; gap:8px; margin-top:4px; flex-wrap:wrap}
+.day-actions #dayAddBtn{margin-right:auto}
+.day-actions .btn{padding:11px 16px; font-size:13px}
+
+/* ---------- sticker decorate fieldset in diary modal ---------- */
+.sticker-field{border:0; padding:0; margin:0 0 13px; min-width:0}
+.sticker-field legend{display:block; margin-bottom:4px; padding:0; font-family:var(--font-grotesk); font-weight:700; font-size:12.5px}
+.sticker-field legend small{font-weight:400; color:var(--muted); font-size:11px}
+.compose-preview{position:relative; margin:16px 12px 20px; filter:drop-shadow(0 6px 7px rgba(30,36,43,.15))}
+.cp-paper{
+  position:relative; padding:22px 14px 14px 26px; background-color:#FFFDF6;
+  background-image:
+    linear-gradient(90deg, transparent 0 17px, rgba(255,150,160,.55) 17px 18.3px, transparent 18.3px),
+    repeating-linear-gradient(180deg, transparent 0 24px, rgba(120,170,200,.26) 24px 25px),
+    url('assets/img/paper-grain.png');
+  background-size:100% 100%, 100% 25px, 200px 200px;
+  clip-path:polygon(0% 1.8%,3% .5%,7% 2.1%,12% .7%,17% 2.4%,22% .6%,28% 1.9%,34% .4%,40% 2.2%,46% .9%,52% 2.6%,58% .6%,64% 2%,70% .5%,76% 2.3%,82% .8%,88% 2%,94% .5%,98% 1.7%,100% 1%,100% 98.9%,96% 99.5%,91% 98.3%,86% 99.6%,80% 98.1%,74% 99.4%,68% 98%,62% 99.5%,56% 98.2%,50% 99.5%,44% 98%,38% 99.6%,32% 98.3%,26% 99.4%,20% 98.1%,14% 99.5%,9% 98.2%,4% 99.4%,0% 98.5%);
+}
+.cp-tape{top:3px; left:50%; width:78px; height:20px; transform:translateX(-50%) rotate(-2deg)}
+.cp-top{display:flex; align-items:center; justify-content:space-between; gap:8px; margin-bottom:6px}
+.cp-date{font-family:var(--font-pen); font-size:24px; line-height:1; color:var(--ink)}
+.cp-mood{display:inline-flex; align-items:center; gap:1px; padding:1px 8px 1px 2px; border:1.5px solid var(--ink); border-radius:99px; background:var(--sky-pale); font-family:var(--font-hand); font-weight:700; font-size:13px; line-height:1; white-space:nowrap}
+.cp-mood img{display:block; width:27px; height:27px; object-fit:contain}
+.cp-main{display:flex; align-items:flex-start; gap:10px}
+.cp-photo{flex-shrink:0; width:74px; height:74px; display:grid; place-items:center; overflow:hidden; border:1.5px solid var(--ink); border-radius:4px; background:radial-gradient(circle at 50% 44%, #F0FAFE 0%, #C4E6F5 100%)}
+.cp-photo img{display:block; width:100%; height:100%; object-fit:cover}
+.cp-photo #cpPhotoFallback{object-fit:contain; padding:5px}
+.cp-copy{min-width:0; flex:1; display:block}
+.cp-title{display:-webkit-box; -webkit-line-clamp:1; -webkit-box-orient:vertical; overflow:hidden; margin:0 0 2px; font-family:var(--font-hand); font-weight:700; font-size:20px; line-height:1.12; letter-spacing:-.01em; word-break:keep-all; color:var(--ink)}
+.cp-text{display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; margin:0; font-family:var(--font-pen); font-size:16px; line-height:1.28; color:#283038; word-break:keep-all}
+.cp-title.is-placeholder,.cp-text.is-placeholder{color:#93A6B3}
+.cp-sticker{position:absolute; display:block; height:auto; pointer-events:none; filter:drop-shadow(0 3px 3px rgba(30,36,43,.28))}
+.cp-sticker[data-slot="0"]{width:62px; top:-16px; right:-11px; transform:rotate(8deg)}
+.cp-sticker[data-slot="1"]{width:64px; bottom:-15px; left:-8px; transform:rotate(-8deg)}
+.cp-sticker[data-slot="2"]{width:54px; bottom:-13px; right:2px; transform:rotate(6deg)}
+.cp-sticker[data-slot="3"]{width:54px; top:-13px; left:-2px; transform:rotate(-9deg)}
+.sticker-picker{display:grid; grid-template-columns:repeat(7, minmax(0,1fr)); gap:6px}
+.pick-sticker{position:relative; aspect-ratio:1/1; display:grid; place-items:center; padding:4px; border:1.5px dashed #AFD3E6; border-radius:12px; background:radial-gradient(circle at 50% 42%, #EEF9FE 0%, #CEEAF7 100%); cursor:pointer; transition:transform .14s, border-color .14s, box-shadow .14s, background .14s, opacity .14s; -webkit-tap-highlight-color:transparent}
+.pick-sticker img{display:block; width:100%; height:100%; object-fit:contain; pointer-events:none; filter:drop-shadow(0 2px 1px rgba(30,36,43,.18))}
+.pick-sticker:hover{transform:translateY(-2px) rotate(-2deg); border-color:var(--ink)}
+.pick-sticker.is-picked{border:2px solid var(--ink); background:radial-gradient(circle at 50% 42%, #FFF6D6 0%, #FFE38A 100%); box-shadow:2px 2px 0 var(--ink)}
+.pick-sticker.is-picked::after{content:"✓"; position:absolute; top:-7px; right:-6px; width:18px; height:18px; display:grid; place-items:center; border:1.5px solid var(--ink); border-radius:50%; background:var(--coral); color:#fff; font-size:10px; font-weight:700; line-height:1}
+.pick-sticker.is-dim{opacity:.38}
+.sticker-hint{margin:6px 2px 0; font-size:9px; letter-spacing:.05em; color:var(--muted); text-align:right}
+
+/* =====================================================================
+   V2 RESPONSIVE
+   ===================================================================== */
+@media (max-width: 1060px){
+  .nav{display:flex}
+  .site-header .btn{margin-left:0}
+  .header-actions{margin-left:auto}
+  .diary-list{grid-template-columns:repeat(2, minmax(0,1fr)); gap:38px 26px}
+}
+@media (max-width: 900px){
+  .hero-inner{display:flex; flex-direction:column; align-items:center; text-align:center; gap:0; padding:10px 0 18px; min-height:0}
+  .hero-visual{min-height:0; padding:2px 0 0}
+  .hero-desc{margin-bottom:14px}
+  .hero-cta{justify-content:center}
+}
+@media (max-width: 760px){
+  .site-header{flex-wrap:wrap; row-gap:6px; gap:8px; padding:7px 12px}
+  .brand{gap:7px}
+  .brand-word{font-size:15px}
+  .brand-ko{display:none}
+  .nav{order:3; width:100%; margin-left:0; justify-content:center; gap:7px; display:flex}
+  .nav a{font-size:11.5px; padding:5px 12px; border:1.5px solid var(--ink); background:var(--paper); box-shadow:2px 2px 0 var(--sky); line-height:1.25}
+  .nav a.is-current{background:var(--ink); color:var(--cream); box-shadow:2px 2px 0 var(--sky-deep)}
+  .header-actions{margin-left:auto; gap:6px}
+  .header-actions .btn{padding:7px 10px; font-size:11.5px; box-shadow:2px 2px 0 var(--sky-deep)}
+  .header-actions .admin-btn{box-shadow:2px 2px 0 var(--ink); padding:7px 11px}
+
+  .view-bar{padding:9px 0 8px}
+  .view-bar .view-label{display:none}
+  .back-home{padding:8px 12px; font-size:11.5px}
+  .view-howto .profile{padding-top:18px}
+  .view-diary .diary{padding-top:14px}
+
+  .hero-inner{padding:8px 0 16px}
+  .hero-title{font-size:clamp(42px, 12.5vw, 56px); margin:2px 0 4px}
+  .hero-visual{padding:0}
+  .hero-blob{width:198px; height:198px; box-shadow:7px 8px 0 rgba(30,36,43,.85); transform:translate(-44%,-52%) rotate(-8deg)}
+  .cover-card{width:min(190px, 54vw); padding:7px 7px 6px; box-shadow:5px 6px 0 var(--ink); transform:rotate(1.8deg)}
+  .cover-card .tape{top:-9px; width:70px; height:18px}
+  .hero-sticker.hs-1{width:62px; right:2px; top:-2px}
+  .hero-sticker.hs-2{width:58px; left:2px; bottom:0}
+  .hero-stamp{width:52px; height:52px; right:0; bottom:-4px; box-shadow:2px 2px 0 var(--ink)}
+  .hero-stamp strong{font-size:13px}
+  .hero-stamp-top{font-size:5.5px; margin-bottom:1px}
+  .hero-stamp-bot{display:none}
+  .hero-star{width:24px; left:4px; top:8px}
+  .hero-heart{width:22px; right:8px; bottom:4px}
+  .hero-ko{font-size:20px; margin:6px 0 0}
+  .hero-cta{margin-top:8px; gap:7px}
+  .hero-cta .btn{padding:11px 13px; font-size:12.5px; box-shadow:3px 3px 0 var(--ink)}
+  .hero-cta .btn-ink{box-shadow:3px 3px 0 var(--sky-deep)}
+  .hero-cta .btn-coral{box-shadow:3px 3px 0 var(--ink)}
+
+  /* calendar mobile */
+  .cal-sec{padding:20px 0 34px}
+  .cal-sec .sec-head{margin-bottom:10px; gap:0}
+  .cal-sec .sec-sub{display:none}
+  .cal-title{font-size:34px}
+  .cal-board{padding:11px 8px 9px; border-radius:14px; box-shadow:6px 7px 0 var(--sky-deep)}
+  .cal-top{gap:6px 8px; margin-bottom:8px; justify-content:center}
+  .cal-nav-wrap{gap:7px; width:100%; justify-content:space-between}
+  .cal-arrow{width:32px; height:32px; font-size:19px; padding-bottom:2px; box-shadow:2px 2px 0 var(--ink)}
+  .cal-month{font-size:26px}
+  .cal-month-count{font-size:16px}
+  .cal-month-box{gap:7px}
+  .cal-jumps{gap:5px; justify-content:center}
+  .cal-jump{padding:5px 9px; font-size:10.5px; box-shadow:2px 2px 0 var(--sky)}
+  .cal-weekdays{gap:3px; margin-bottom:3px}
+  .cal-weekdays span{font-size:8.5px; letter-spacing:.05em; padding:3px 0}
+  .cal-grid{gap:3px}
+  .cal-cell{min-height:66px; align-items:center; gap:2px; padding:3px 2px 4px; border-radius:8px}
+  .cal-cell.has-entry{box-shadow:2px 2px 0 var(--sky-deep)}
+  .cal-num{width:15px; height:15px; font-size:8.5px; align-self:flex-start; margin-left:1px}
+  .cal-cell.is-today .cal-num{box-shadow:1px 1px 0 var(--ink)}
+  .cal-entry{flex-direction:column; align-items:center; gap:2px; justify-content:flex-start}
+  .cal-thumb{width:36px; height:36px; max-width:36px; border-radius:7px; box-shadow:1.5px 1.5px 0 rgba(30,36,43,.18)}
+  .cal-thumb.is-sticker img{padding:2px}
+  .cal-ttl{flex:none; width:100%; font-size:9.5px; line-height:1.08; text-align:center; -webkit-line-clamp:2; word-break:break-all}
+  .cal-more{top:2px; right:2px; padding:0 4px; font-size:7px; border-width:1px}
+  .cal-foot{display:none}
+
+  /* diary list + card stickers mobile */
+  .diary-list{display:flex; flex-direction:column; gap:32px; padding:2px 4px 10px}
+  .card-sticker.slot-1{width:50px; top:-14px; right:-6px}
+  .card-sticker.slot-2{width:52px; bottom:-12px; left:-6px}
+  .card-sticker.slot-3{width:44px; bottom:-8px; right:-4px}
+  .card-sticker.slot-4{width:42px; top:-12px; left:-6px}
+
+  /* day modal mobile */
+  .modal-day{padding:16px 12px 12px}
+  .day-modal-title{font-size:25px}
+  .day-list{gap:26px; padding:12px 10px 14px}
+  .day-actions .btn{padding:10px 13px; font-size:12.5px}
+
+  /* sticker decorate mobile */
+  .compose-preview{margin:16px 8px 18px}
+  .cp-paper{padding:19px 10px 11px 21px}
+  .cp-date{font-size:21px}
+  .cp-mood{font-size:12px; padding:1px 7px 1px 2px}
+  .cp-mood img{width:24px; height:24px}
+  .cp-photo{width:62px; height:62px}
+  .cp-title{font-size:17.5px}
+  .cp-text{font-size:14.5px}
+  .cp-sticker[data-slot="0"]{width:52px; top:-11px; right:-4px}
+  .cp-sticker[data-slot="1"]{width:54px; bottom:-12px; left:-4px}
+  .cp-sticker[data-slot="2"]{width:46px; bottom:-10px; right:4px}
+  .cp-sticker[data-slot="3"]{width:46px; top:-11px; left:0}
+  .sticker-picker{grid-template-columns:repeat(5, minmax(0,1fr)); gap:5px}
+  .pick-sticker{padding:4px; border-radius:10px}
+}

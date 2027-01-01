@@ -1,9 +1,13 @@
 /* =====================================================================
-   DEAR DANBI — 단비의 하루하루 다꾸 다이어리
+   DEAR DANBI — 단비의 하루하루 다꾸 다이어리 (v2)
+   · 화면 분리 : 홈(표지 + 단비 일기 달력 + Attention!)
+                 / #howto (단비 사용법 = 프로필 스프레드 + 애착템)
+                 / #diary (단비의 하루 = 다꾸 일기 목록 + 태그 필터)
    · 누구나 읽기 : Supabase public.dear_danbi_entries (공개 조회)
    · 관리자만 쓰기 : 로그인 후 일기 쓰기 · 수정 · 삭제 · 사진 업로드
      (Supabase Auth + RLS, 공개 publishable 키만 사용)
-   · 스티커 시트 → 통통 튀는 반응 + 말풍선
+   · 일기 쓰기/수정 모달 안에서 스티커 14종을 최대 4개까지 골라 꾸미기
+     (public.dear_danbi_entries.stickers text[])
    ===================================================================== */
 (function () {
   'use strict';
@@ -15,6 +19,7 @@
   var AUTH_KEY = 'dear_danbi_admin_auth_v1';
   var ENTRIES_TABLE = 'dear_danbi_entries';
   var PHOTO_BUCKET = 'dear-danbi-photos';
+  var STICKER_MAX = 4;
 
   /* ---------- 기분 스티커 8종 (모달 선택지) ---------- */
   var MOODS = [
@@ -30,23 +35,25 @@
   var MOOD_BY_KEY = {};
   MOODS.forEach(function (m) { MOOD_BY_KEY[m.key] = m; });
 
-  /* ---------- 스티커 시트 14종 ---------- */
+  /* ---------- 스티커 14종 (일기 쓰기 모달 팔레트 + 카드 장식) ---------- */
   var STICKERS = [
-    { key: '01', name: '쭈굴쭈굴', line: '쭈굴... 간식 주면 풀려' },
-    { key: '02', name: '흐린눈', line: '흐린눈... 아직 안 깼어' },
-    { key: '03', name: '뭐해?', line: '뭐해? 나 여기 있어' },
-    { key: '04', name: '아이씬나', line: '아이씬나~ 신난다!' },
-    { key: '05', name: '엄마!', line: '엄마! 엄마!!' },
-    { key: '06', name: '헤헿', line: '헤헿, 또 불러줘~' },
-    { key: '07', name: '놀아줘', line: '놀아줘! 지금 당장!' },
-    { key: '09', name: 'DEAR DANBI', line: '디어 단비 ♥' },
-    { key: '11', name: '오잉?', line: '오잉? 뭐지?' },
-    { key: '12', name: '으하핳', line: '으하핳! 웃음 폭발' },
-    { key: '15', name: '삐졌어', line: '삐졌어... 3분만' },
-    { key: '19', name: '간식줘', line: '간식 줘!!' },
-    { key: '21', name: '좋아해', line: '좋아해, 엄마!' },
-    { key: '22', name: '산책가자', line: '산책 가자!!' }
+    { key: '01', name: '쭈굴쭈굴' },
+    { key: '02', name: '흐린눈' },
+    { key: '03', name: '뭐해?' },
+    { key: '04', name: '아이씬나' },
+    { key: '05', name: '엄마!' },
+    { key: '06', name: '헤헿' },
+    { key: '07', name: '놀아줘' },
+    { key: '09', name: 'DEAR DANBI' },
+    { key: '11', name: '오잉?' },
+    { key: '12', name: '으하핳' },
+    { key: '15', name: '삐졌어' },
+    { key: '19', name: '간식줘' },
+    { key: '21', name: '좋아해' },
+    { key: '22', name: '산책가자' }
   ];
+  var STICKER_KEY_SET = {};
+  STICKERS.forEach(function (s) { STICKER_KEY_SET[s.key] = true; });
 
   var stickerSrc = function (key) { return 'assets/stickers/st-' + key + '.png'; };
 
@@ -70,6 +77,13 @@
   var useExistingPhoto = false;  // 새 사진 없이 원래 사진 유지 여부
   var justCreatedId = null;
   var saving = false;
+  var selectedStickers = [];     // 모달에서 고른 스티커 키 (최대 4개, 순서 = 슬롯)
+  var formReturnDate = null;     // 저장 후 달력으로 돌아가 그날 상세 모달을 열 날짜
+  var formCancelDay = null;      // 취소 시 다시 열 그날 상세 모달 날짜 (그날 모달에서 열었을 때만)
+  var dayModalDate = null;       // 지금 열린 그날 상세 모달 날짜
+  var currentView = 'home';
+  var calYear = 0, calMonth = 0; // 달력에 보고 있는 달 (0-11)
+  var calRendered = false;
 
   /* ---------- Supabase Auth (관리자 전용) ---------- */
   function loadAuthSession() {
@@ -272,6 +286,20 @@
     for (var i = 0; i < MOODS.length; i++) { if (MOODS[i].label === key) return MOODS[i].key; }
     return '06';
   }
+  /* stickers text[] → ['04','21'] (키 형식·경로 형식 모두 허용, 최대 4개) */
+  function normalizeStickers(raw) {
+    if (!Array.isArray(raw)) return [];
+    var out = [];
+    raw.forEach(function (item) {
+      var s = String(item == null ? '' : item).trim();
+      if (!s) return;
+      var m = /st-(\d{1,2})/i.exec(s) || /^(\d{1,2})$/.exec(s);
+      var key = m ? pad2(Number(m[1])) : null;
+      if (!key || !STICKER_KEY_SET[key]) return;
+      if (out.indexOf(key) === -1 && out.length < STICKER_MAX) out.push(key);
+    });
+    return out;
+  }
   function rowToEntry(r) {
     var moodKey = normMoodKey(r.mood);
     var decor = SEED_DECOR[r.id] || {};
@@ -285,6 +313,7 @@
       text: r.body || '',
       mood: moodKey,
       tags: Array.isArray(r.tags) ? r.tags : [],
+      stickers: normalizeStickers(r.stickers),
       photo: photo,
       photoAlt: decor.photoAlt || (r.title ? r.title + ' — 단비 사진' : '단비 사진'),
       photoPos: decor.photoPos || '50% 50%',
@@ -295,10 +324,23 @@
       isNew: r.id === justCreatedId
     };
   }
+  function shortTitle(entry) {
+    var t = String(entry && entry.title || '').replace(/\s+/g, ' ').trim();
+    if (t) return t;
+    return String(entry && entry.text || '').replace(/\s+/g, ' ').trim().slice(0, 14) || '단비 일기';
+  }
 
-  /* ---------- diary render ---------- */
+  /* ---------- diary card render ---------- */
   var diaryList = document.getElementById('diaryList');
   var diaryCount = document.getElementById('diaryCount');
+
+  function cardStickersHTML(entry) {
+    var list = (entry.stickers || []).slice(0, STICKER_MAX);
+    if (!list.length) return '';
+    return '<span class="card-stickers" aria-hidden="true">' + list.map(function (key, i) {
+      return '<img class="card-sticker slot-' + (i + 1) + '" src="' + stickerSrc(key) + '" alt="" loading="lazy">';
+    }).join('') + '</span>';
+  }
 
   function cardHTML(entry) {
     var mood = MOOD_BY_KEY[entry.mood] || MOOD_BY_KEY['06'];
@@ -331,6 +373,7 @@
           '<svg class="doodle card-doodle cd-star" aria-hidden="true"><use href="#i-star"/></svg>' +
           '<svg class="doodle card-doodle cd-heart" aria-hidden="true"><use href="#i-heart"/></svg>' +
         '</div>' +
+        cardStickersHTML(entry) +
       '</article>';
   }
 
@@ -371,17 +414,193 @@
       entriesLoaded = true;
       entriesError = '';
       renderDiary();
+      renderCalendar();
+      if (dayModalDate && !dayModal.hidden) renderDayModal();
       return true;
     } catch (e) {
       if (!entriesLoaded) {
         entriesError = '일기를 불러오지 못했어요.';
         renderDiary();
+        renderCalendar();
       } else {
         showToast('일기를 새로 불러오지 못했어요. 잠시 후 다시 시도해 주세요.');
       }
       return false;
     }
   }
+
+  /* ---------- calendar (홈: 단비 일기 달력) ---------- */
+  var calGrid = document.getElementById('calGrid');
+  var calMonthEl = document.getElementById('calMonth');
+  var calMonthCount = document.getElementById('calMonthCount');
+  var calJumps = document.getElementById('calJumps');
+  var calPrev = document.getElementById('calPrev');
+  var calNext = document.getElementById('calNext');
+
+  function entriesByDate() {
+    var map = {};
+    entries.forEach(function (e) {
+      var d = String(e.date || '');
+      if (!map[d]) map[d] = [];
+      map[d].push(e);
+    });
+    return map;
+  }
+  function monthLabel(key) { return String(key).replace('-', '.'); }
+  function monthsWithEntries() {
+    var map = {};
+    entries.forEach(function (e) {
+      var k = String(e.date || '').slice(0, 7);
+      if (k.length === 7) map[k] = (map[k] || 0) + 1;
+    });
+    return map;
+  }
+  function renderCalJumps() {
+    if (!calJumps) return;
+    var map = monthsWithEntries();
+    var curKey = calYear + '-' + pad2(calMonth + 1);
+    var todayKey = todayStr().slice(0, 7);
+    var keys = Object.keys(map).sort();
+    var prevKey = null, nextKey = null;
+    keys.forEach(function (k) {
+      if (k < curKey) prevKey = k;
+      if (k > curKey && !nextKey) nextKey = k;
+    });
+    var html = '';
+    if (curKey !== todayKey) html += '<button class="cal-jump is-today" type="button" data-jump="' + todayKey + '">오늘 · ' + monthLabel(todayKey) + '</button>';
+    if (prevKey) html += '<button class="cal-jump" type="button" data-jump="' + prevKey + '">‹ ' + monthLabel(prevKey) + ' · 일기 ' + map[prevKey] + '편</button>';
+    if (nextKey) html += '<button class="cal-jump" type="button" data-jump="' + nextKey + '">' + monthLabel(nextKey) + ' · 일기 ' + map[nextKey] + '편 ›</button>';
+    calJumps.innerHTML = html;
+    calJumps.hidden = !html;
+  }
+
+  function renderCalendar() {
+    if (!calGrid) return;
+    calRendered = true;
+    var map = entriesByDate();
+    var y = calYear, m = calMonth;
+    var ym = y + '-' + pad2(m + 1);
+    calMonthEl.textContent = y + '.' + pad2(m + 1);
+    var first = new Date(y, m, 1);
+    var daysInMonth = new Date(y, m + 1, 0).getDate();
+    var startDow = first.getDay();
+    var monthEntries = 0;
+    Object.keys(map).forEach(function (d) { if (d.slice(0, 7) === ym) monthEntries += map[d].length; });
+    calMonthCount.textContent = '이 달 일기 ' + monthEntries + '편';
+
+    var today = todayStr();
+    var html = '';
+    for (var i = 0; i < startDow; i++) html += '<span class="cal-cell is-blank" aria-hidden="true"></span>';
+    for (var d = 1; d <= daysInMonth; d++) {
+      var dateStr = y + '-' + pad2(m + 1) + '-' + pad2(d);
+      var list = map[dateStr] || [];
+      var dow = (startDow + d - 1) % 7;
+      var cls = 'cal-cell' + (list.length ? ' has-entry' : '') + (dateStr === today ? ' is-today' : '') + (dow === 0 ? ' is-sun' : '') + (dow === 6 ? ' is-sat' : '');
+      var aria = formatDate(dateStr) + ' ' + weekdayOf(dateStr) + ' — ' + (list.length ? shortTitle(list[0]) + (list.length > 1 ? ' 외 ' + (list.length - 1) + '편' : '') : '일기 없음');
+      html += '<button class="' + cls + '" type="button" data-date="' + dateStr + '" aria-label="' + esc(aria) + '">';
+      html += '<span class="cal-num">' + d + '</span>';
+      if (list.length) {
+        var main = list[0];
+        var hasPhoto = !!main.photo;
+        var thSrc = hasPhoto ? main.photo : stickerSrc(main.mood);
+        html += '<span class="cal-entry">' +
+                  '<span class="cal-thumb' + (hasPhoto ? '' : ' is-sticker') + '"><img src="' + esc(thSrc) + '" alt="" loading="lazy"></span>' +
+                  '<span class="cal-ttl">' + esc(shortTitle(main)) + '</span>' +
+                '</span>';
+        if (list.length > 1) html += '<span class="cal-more">+' + (list.length - 1) + '</span>';
+      }
+      html += '</button>';
+    }
+    calGrid.innerHTML = html;
+    renderCalJumps();
+  }
+
+  function jumpCalendarToMonth(ymKey) {
+    var m = /^(\d{4})-(\d{2})$/.exec(ymKey || '');
+    if (!m) return;
+    calYear = +m[1];
+    calMonth = +m[2] - 1;
+    renderCalendar();
+  }
+  function jumpCalendarToDate(dateStr) {
+    var m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(dateStr || '');
+    if (!m) return;
+    calYear = +m[1];
+    calMonth = +m[2] - 1;
+    renderCalendar();
+  }
+  function stepMonth(delta) {
+    var t = calYear * 12 + calMonth + delta;
+    calYear = Math.floor(t / 12);
+    calMonth = ((t % 12) + 12) % 12;
+    renderCalendar();
+  }
+
+  if (calPrev) calPrev.addEventListener('click', function () { stepMonth(-1); });
+  if (calNext) calNext.addEventListener('click', function () { stepMonth(1); });
+  if (calJumps) calJumps.addEventListener('click', function (ev) {
+    var btn = ev.target.closest('[data-jump]');
+    if (!btn) return;
+    jumpCalendarToMonth(btn.getAttribute('data-jump'));
+  });
+  if (calGrid) calGrid.addEventListener('click', function (ev) {
+    var cell = ev.target.closest('.cal-cell');
+    if (!cell || cell.classList.contains('is-blank')) return;
+    var date = cell.getAttribute('data-date');
+    var list = entries.filter(function (x) { return x.date === date; });
+    if (list.length) { openDayModal(date); return; }
+    if (isAdmin()) {
+      formReturnDate = date;
+      formCancelDay = null;
+      openModal(null, date);
+    } else {
+      showToast(formatDate(date) + ' 일기는 아직 없어요.');
+    }
+  });
+
+  /* ---------- day detail modal (달력 날짜 클릭) ---------- */
+  var dayModal = document.getElementById('dayModal');
+  var dayModalTitle = document.getElementById('dayModalTitle');
+  var dayListEl = document.getElementById('dayList');
+  var dayAddBtn = document.getElementById('dayAddBtn');
+
+  function openDayModal(date) {
+    dayModalDate = date;
+    renderDayModal();
+    dayModal.hidden = false;
+    dayModal.scrollTop = 0;
+    document.body.style.overflow = 'hidden';
+  }
+  function closeDayModal() {
+    dayModal.hidden = true;
+    dayModalDate = null;
+    if (modal.hidden && adminModal.hidden) document.body.style.overflow = '';
+  }
+  function renderDayModal() {
+    if (!dayModalDate) return;
+    dayModalTitle.textContent = formatDate(dayModalDate) + ' ' + weekdayOf(dayModalDate);
+    var list = entries.filter(function (x) { return x.date === dayModalDate; });
+    if (list.length) {
+      dayListEl.innerHTML = list.map(cardHTML).join('');
+    } else {
+      dayListEl.innerHTML = '<div class="diary-empty day-empty">이 날의 일기가 아직 없어요.<small>관리자로 로그인하면 이 날짜로 일기를 쓸 수 있어요.</small></div>';
+    }
+    dayAddBtn.hidden = !isAdmin();
+  }
+  Array.prototype.forEach.call(document.querySelectorAll('[data-close-day]'), function (b) {
+    b.addEventListener('click', closeDayModal);
+  });
+  dayModal.addEventListener('mousedown', function (ev) {
+    if (ev.target === dayModal) closeDayModal();
+  });
+  dayAddBtn.addEventListener('click', function () {
+    if (!isAdmin() || !dayModalDate) return;
+    var d = dayModalDate;
+    formReturnDate = d;
+    formCancelDay = d;
+    closeDayModal();
+    openModal(null, d);
+  });
 
   /* ---------- mobile binder pager (성분표 ↔ 폴라로이드) ---------- */
   var binderSheet = document.getElementById('binderSheet');
@@ -415,8 +634,8 @@
     });
   });
 
-  /* ---------- edit / delete / retry (event delegation) ---------- */
-  diaryList.addEventListener('click', async function (ev) {
+  /* ---------- card actions (일기 목록 · 그날 상세 모달 공용) ---------- */
+  async function handleCardAction(ev, inDayModal) {
     var retryBtn = ev.target.closest('[data-retry]');
     if (retryBtn) {
       entriesError = '';
@@ -429,7 +648,14 @@
       if (!isAdmin()) return;
       var editId = editBtn.getAttribute('data-edit');
       var target = entries.filter(function (x) { return x.id === editId; })[0];
-      if (target) openModal(target);
+      if (!target) return;
+      if (inDayModal) {
+        var d = dayModalDate;
+        formReturnDate = d;
+        formCancelDay = d;
+        closeDayModal();
+      }
+      openModal(target);
       return;
     }
     var btn = ev.target.closest('[data-del]');
@@ -448,6 +674,11 @@
       await removeStoredPhoto(entry.photo);
       if (justCreatedId === id) justCreatedId = null;
       await reloadEntries();
+      if (inDayModal) {
+        var remaining = entries.filter(function (x) { return x.date === entry.date; });
+        if (remaining.length) renderDayModal();
+        else closeDayModal();
+      }
       showToast('일기를 지웠어요.');
     } catch (e) {
       btn.disabled = false;
@@ -460,33 +691,53 @@
         showToast('일기를 지우지 못했어요. 잠시 후 다시 시도해 주세요.');
       }
     }
-  });
+  }
+  diaryList.addEventListener('click', function (ev) { handleCardAction(ev, false); });
+  dayListEl.addEventListener('click', function (ev) { handleCardAction(ev, true); });
 
-  /* ---------- sticker sheet ---------- */
-  var stickerGrid = document.getElementById('stickerGrid');
-  stickerGrid.innerHTML = STICKERS.map(function (s) {
-    return '<button class="sticker-btn" type="button" data-sticker="' + s.key + '" data-line="' + esc(s.line) + '" aria-label="' + esc(s.name) + ' 스티커" title="' + esc(s.name) + '">' +
+  /* ---------- sticker picker (일기 쓰기/수정 모달 안) ---------- */
+  var pickerEl = document.getElementById('stickerPicker');
+  pickerEl.innerHTML = STICKERS.map(function (s) {
+    return '<button class="pick-sticker" type="button" data-pick="' + s.key + '" aria-pressed="false" aria-label="' + esc(s.name) + ' 스티커" title="' + esc(s.name) + '">' +
       '<img src="' + stickerSrc(s.key) + '" alt="" loading="lazy">' +
     '</button>';
   }).join('');
 
-  stickerGrid.addEventListener('click', function (ev) {
-    var btn = ev.target.closest('.sticker-btn');
+  pickerEl.addEventListener('click', function (ev) {
+    var btn = ev.target.closest('.pick-sticker');
     if (!btn) return;
-    var line = btn.getAttribute('data-line');
-    btn.classList.remove('is-boing');
-    void btn.offsetWidth;
-    btn.classList.add('is-boing');
-    window.setTimeout(function () { btn.classList.remove('is-boing'); }, 680);
-
-    var old = btn.parentNode.querySelectorAll('.sticker-bubble');
-    Array.prototype.forEach.call(old, function (b) { b.remove(); });
-    var bubble = document.createElement('span');
-    bubble.className = 'sticker-bubble';
-    bubble.textContent = line;
-    btn.appendChild(bubble);
-    window.setTimeout(function () { if (bubble.parentNode) bubble.remove(); }, 1750);
+    var key = btn.getAttribute('data-pick');
+    var idx = selectedStickers.indexOf(key);
+    if (idx !== -1) {
+      selectedStickers.splice(idx, 1);
+    } else if (selectedStickers.length >= STICKER_MAX) {
+      showToast('스티커는 최대 ' + STICKER_MAX + '개까지 붙일 수 있어요.');
+      return;
+    } else {
+      selectedStickers.push(key);
+    }
+    syncStickerUI();
+    hideError();
   });
+
+  function syncStickerUI() {
+    var full = selectedStickers.length >= STICKER_MAX;
+    Array.prototype.forEach.call(pickerEl.querySelectorAll('.pick-sticker'), function (btn) {
+      var key = btn.getAttribute('data-pick');
+      var picked = selectedStickers.indexOf(key) !== -1;
+      btn.classList.toggle('is-picked', picked);
+      btn.classList.toggle('is-dim', full && !picked);
+      btn.setAttribute('aria-pressed', picked ? 'true' : 'false');
+    });
+    var countEl = document.getElementById('stickerCount');
+    if (countEl) countEl.textContent = String(selectedStickers.length);
+    Array.prototype.forEach.call(document.querySelectorAll('.cp-sticker'), function (img) {
+      var slot = Number(img.getAttribute('data-slot'));
+      var key = selectedStickers[slot];
+      if (key) { img.src = stickerSrc(key); img.hidden = false; }
+      else { img.hidden = true; img.removeAttribute('src'); }
+    });
+  }
 
   /* ---------- diary modal ---------- */
   var modal = document.getElementById('diaryModal');
@@ -506,6 +757,13 @@
   var formError = document.getElementById('formError');
   var charCount = document.getElementById('charCount');
   var moodOptions = document.getElementById('moodOptions');
+  var cpDate = document.getElementById('cpDate');
+  var cpMoodImg = document.getElementById('cpMoodImg');
+  var cpMoodLabel = document.getElementById('cpMoodLabel');
+  var cpPhotoImg = document.getElementById('cpPhotoImg');
+  var cpPhotoFallback = document.getElementById('cpPhotoFallback');
+  var cpTitle = document.getElementById('cpTitle');
+  var cpText = document.getElementById('cpText');
   var lastFocus = null;
 
   moodOptions.innerHTML = MOODS.map(function (m) {
@@ -514,9 +772,41 @@
       '<span class="mood-pill"><img src="' + stickerSrc(m.key) + '" alt="" aria-hidden="true"><span>' + esc(m.label) + '</span></span>' +
     '</label>';
   }).join('');
-  moodOptions.addEventListener('change', function () { hideError(); });
+  moodOptions.addEventListener('change', function () { hideError(); syncPreview(); });
 
-  function applyModalMode(entry) {
+  function currentPhotoPreviewSrc() {
+    if (photoData) return photoData;
+    if (useExistingPhoto && originalPhotoUrl) return originalPhotoUrl;
+    return null;
+  }
+  function syncPreview() {
+    if (!cpDate) return;
+    var d = fDate.value || todayStr();
+    cpDate.textContent = formatDate(d);
+    var moodInput = form.querySelector('input[name="mood"]:checked');
+    var mood = (moodInput && MOOD_BY_KEY[moodInput.value]) || MOOD_BY_KEY['06'];
+    cpMoodImg.src = stickerSrc(mood.key);
+    cpMoodLabel.textContent = mood.label;
+    cpPhotoFallback.src = stickerSrc(mood.key);
+    var psrc = currentPhotoPreviewSrc();
+    if (psrc) {
+      cpPhotoImg.src = psrc;
+      cpPhotoImg.hidden = false;
+      cpPhotoFallback.hidden = true;
+    } else {
+      cpPhotoImg.hidden = true;
+      cpPhotoImg.removeAttribute('src');
+      cpPhotoFallback.hidden = false;
+    }
+    var t = fTitle.value.trim();
+    cpTitle.textContent = t || '제목을 적어 주세요';
+    cpTitle.classList.toggle('is-placeholder', !t);
+    var tx = fText.value.trim();
+    cpText.textContent = tx || '오늘 단비는 어떤 하루를 보냈나요?';
+    cpText.classList.toggle('is-placeholder', !tx);
+  }
+
+  function applyModalMode(entry, presetDate) {
     if (entry) {
       editingId = entry.id;
       originalPhotoUrl = entry.photo || null;
@@ -530,6 +820,7 @@
       charCount.textContent = String(fText.value.length);
       var radio = form.querySelector('input[name="mood"][value="' + normMoodKey(entry.mood) + '"]');
       if (radio) radio.checked = true;
+      selectedStickers = (entry.stickers || []).slice(0, STICKER_MAX);
       if (entry.photo) {
         uploadImg.src = entry.photo;
         uploadPreview.hidden = false;
@@ -539,14 +830,16 @@
       editingId = null;
       originalPhotoUrl = null;
       useExistingPhoto = false;
+      selectedStickers = [];
+      var d = presetDate || todayStr();
+      fDate.value = d;
       modalOverline.textContent = 'NEW ENTRY · 오늘의 다꾸';
-      modalTitle.textContent = '오늘 일기 쓰기';
-      fDate.value = todayStr();
+      modalTitle.textContent = (d === todayStr()) ? '오늘 일기 쓰기' : '그날 일기 쓰기';
       modalSubmit.innerHTML = '일기 저장하기 <span aria-hidden="true">→</span>';
     }
   }
 
-  function openModal(entry) {
+  function openModal(entry, presetDate) {
     if (!isAdmin()) { openAdminModal(); return; }
     lastFocus = document.activeElement;
     form.reset();
@@ -555,21 +848,32 @@
     uploadImg.removeAttribute('src');
     charCount.textContent = '0';
     hideError();
-    applyModalMode(entry || null);
+    applyModalMode(entry || null, presetDate || null);
+    syncStickerUI();
+    syncPreview();
     modal.hidden = false;
+    modal.scrollTop = 0;
     document.body.style.overflow = 'hidden';
     window.setTimeout(function () { fText.focus(); }, 60);
   }
-  function closeModal() {
+  function closeModal(opts) {
     modal.hidden = true;
-    if (adminModal.hidden) document.body.style.overflow = '';
+    if (opts && opts.skipReturn) {
+      if (adminModal.hidden && dayModal.hidden) document.body.style.overflow = '';
+      return;
+    }
+    var backDate = formCancelDay;
+    formReturnDate = null;
+    formCancelDay = null;
+    if (backDate) { openDayModal(backDate); return; }
+    if (adminModal.hidden && dayModal.hidden) document.body.style.overflow = '';
     if (lastFocus && lastFocus.focus) lastFocus.focus();
   }
   Array.prototype.forEach.call(document.querySelectorAll('[data-open-modal]'), function (b) {
-    b.addEventListener('click', function () { openModal(null); });
+    b.addEventListener('click', function () { formReturnDate = null; formCancelDay = null; openModal(null); });
   });
   Array.prototype.forEach.call(document.querySelectorAll('[data-close-modal]'), function (b) {
-    b.addEventListener('click', closeModal);
+    b.addEventListener('click', function () { closeModal(); });
   });
   modal.addEventListener('mousedown', function (ev) {
     if (ev.target === modal) closeModal();
@@ -578,7 +882,11 @@
   fText.addEventListener('input', function () {
     charCount.textContent = String(fText.value.length);
     hideError();
+    syncPreview();
   });
+  fTitle.addEventListener('input', syncPreview);
+  fDate.addEventListener('input', syncPreview);
+  fDate.addEventListener('change', syncPreview);
   function showError(msg) { formError.textContent = msg; formError.hidden = false; }
   function hideError() { formError.hidden = true; formError.textContent = ''; }
 
@@ -616,6 +924,7 @@
         uploadImg.src = out;
         uploadPreview.hidden = false;
         hideError();
+        syncPreview();
       });
     };
     reader.readAsDataURL(file);
@@ -626,6 +935,7 @@
     uploadPreview.hidden = true;
     uploadImg.removeAttribute('src');
     fPhoto.value = '';
+    syncPreview();
   });
 
   function parseTags(raw) {
@@ -689,6 +999,7 @@
         mood_sticker: stickerSrc(moodKey),
         photo_url: photoUrl,
         tags: tags,
+        stickers: selectedStickers.slice(0, STICKER_MAX),
         updated_at: nowIso
       };
       if (wasEditing) {
@@ -704,9 +1015,18 @@
       }
       saved = true;
       setFilter('all');
+      var returnDate = formReturnDate;
+      formReturnDate = null;
+      formCancelDay = null;
       await reloadEntries();
-      closeModal();
-      if (!wasEditing) {
+      closeModal({ skipReturn: true });
+      if (returnDate) {
+        jumpCalendarToDate(returnDate);
+        openDayModal(returnDate);
+      } else if (currentView === 'home') {
+        jumpCalendarToDate(dateVal);
+        showToast('달력에 일기를 붙였어요! 날짜를 누르면 다시 볼 수 있어요.');
+      } else if (!wasEditing) {
         window.setTimeout(function () {
           var card = diaryList.querySelector('[data-id="' + targetId + '"]');
           if (card) card.scrollIntoView({ behavior: 'smooth', block: 'center' });
@@ -745,7 +1065,7 @@
   }
   function closeAdminModal() {
     adminModal.hidden = true;
-    if (modal.hidden) document.body.style.overflow = '';
+    if (modal.hidden && dayModal.hidden) document.body.style.overflow = '';
   }
   Array.prototype.forEach.call(document.querySelectorAll('[data-close-admin]'), function (b) {
     b.addEventListener('click', closeAdminModal);
@@ -756,7 +1076,8 @@
   document.addEventListener('keydown', function (ev) {
     if (ev.key !== 'Escape') return;
     if (!adminModal.hidden) { closeAdminModal(); return; }
-    if (!modal.hidden) closeModal();
+    if (!modal.hidden) { closeModal(); return; }
+    if (!dayModal.hidden) closeDayModal();
   });
 
   adminForm.addEventListener('submit', async function (ev) {
@@ -830,6 +1151,10 @@
     });
     adminBtn.textContent = loggedIn ? '로그아웃' : '관리자';
     adminBtn.setAttribute('aria-label', loggedIn ? '관리자 로그아웃' : '관리자 로그인');
+    if (dayModalDate && !dayModal.hidden) {
+      dayAddBtn.hidden = !loggedIn;
+      renderDayModal();
+    }
   }
 
   /* ---------- toast ---------- */
@@ -842,9 +1167,56 @@
     toastTimer = window.setTimeout(function () { toastEl.hidden = true; }, 2600);
   }
 
+  /* ---------- view routing (홈 / #howto / #diary) ---------- */
+  var views = {
+    home: document.getElementById('viewHome'),
+    howto: document.getElementById('viewHowto'),
+    diary: document.getElementById('viewDiary')
+  };
+  var navLinks = Array.prototype.slice.call(document.querySelectorAll('.nav a[data-route]'));
+
+  function scrollToTarget(el) {
+    if (!el) return;
+    var y = el.getBoundingClientRect().top + window.scrollY - 64;
+    window.scrollTo(0, Math.max(0, y));
+  }
+  function showView(name) {
+    if (!views[name]) name = 'home';
+    currentView = name;
+    Object.keys(views).forEach(function (k) { if (views[k]) views[k].hidden = (k !== name); });
+    navLinks.forEach(function (a) {
+      var on = a.getAttribute('data-route') === name;
+      a.classList.toggle('is-current', on);
+      if (on) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');
+    });
+    if (name !== 'home' && dayModalDate) closeDayModal();
+    var hash = (location.hash || '').replace(/^#/, '');
+    var target = hash ? document.getElementById(hash) : null;
+    if (name === 'home' && hash && hash !== 'home' && hash !== 'cover' && target) {
+      scrollToTarget(target);
+    } else if (name === 'howto' && (hash === 'profile' || hash === 'toys') && target) {
+      scrollToTarget(target);
+    } else {
+      window.scrollTo(0, 0);
+    }
+  }
+  function routeFromLocation() {
+    var hash = (location.hash || '').replace(/^#/, '');
+    var name = 'home';
+    if (hash === 'howto' || hash === 'profile' || hash === 'toys') name = 'howto';
+    else if (hash === 'diary') name = 'diary';
+    showView(name);
+  }
+  window.addEventListener('hashchange', routeFromLocation);
+
   /* ---------- init ---------- */
+  var nowDate = new Date();
+  calYear = nowDate.getFullYear();
+  calMonth = nowDate.getMonth();
+  routeFromLocation();
   updateAdminUI();
   renderDiary();
+  renderCalendar();
   filterBtns.forEach(function (b) {
     b.setAttribute('aria-pressed', b.classList.contains('is-active') ? 'true' : 'false');
   });
