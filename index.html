@@ -19,7 +19,7 @@
   <symbol id="i-arrow" viewBox="0 0 24 24"><path d="M4 12h15M13 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></symbol>
 </svg>
 
-<a class="skip" href="#calendar">단비 일기 달력으로 바로 가기</a>
+<a class="skip" href="#notice">오늘의 단비로 바로 가기</a>
 
 <!-- top ticker -->
 <div class="ticker" aria-hidden="true">
@@ -95,7 +95,7 @@
         <svg class="doodle hero-heart" aria-hidden="true"><use href="#i-heart"/></svg>
       </div>
     </div>
-    <a class="hero-scroll mono" href="#calendar"><span>SCROLL</span><i aria-hidden="true">↓</i></a>
+    <a class="hero-scroll mono" href="#notice"><span>SCROLL</span><i aria-hidden="true">↓</i></a>
   </section>
 
   <!-- marquee -->
@@ -106,7 +106,64 @@
     </div>
   </div>
 
-  <!-- ============ DIARY CALENDAR (home) ============ -->
+  <!-- ============ 2. ATTENTION! — 오늘의 단비 (소개 · 할일 · 상태) ============ -->
+  <section class="notice" id="notice" aria-labelledby="noticeTitle">
+    <div class="wrap">
+      <div class="notice-layout">
+        <!-- col 1: Attention + TODAY badge + 오늘 소개 -->
+        <div class="notice-a">
+          <div class="kicker mono kicker-light"><span class="kicker-no">TODAY</span> ATTENTION! · 오늘의 단비</div>
+          <h2 class="attention" id="noticeTitle">Attention<span class="att-bang">!</span></h2>
+          <div class="today-date-badge">
+            <span class="tdb-lab mono">TODAY</span>
+            <span class="tdb-date" id="todayDateText">2027.01.01 (금)</span>
+          </div>
+          <div class="notice-blue today-intro">
+            <p class="nb-overline mono">오늘 단비 소개</p>
+            <p class="nb-text" id="todayIntro">새해 첫날부터 엄마 무릎에 딱 붙어 있는 하얀 말티푸! 오늘 제주시는 강풍이라 집콕 예정이에요.</p>
+            <p class="nb-small" id="todayIntroNote">오늘의 단비를 불러오는 중...</p>
+          </div>
+          <div class="notice-code" aria-hidden="true">
+            <div class="barcode"></div>
+            <span class="mono">ISSUE 01 / VOL. 2027 — TODAY'S DANBI</span>
+          </div>
+        </div>
+
+        <!-- col 2: photo with speech bubbles -->
+        <div class="notice-b">
+          <figure class="notice-photo">
+            <span class="tape tape-sky" aria-hidden="true"></span>
+            <img src="assets/img/face-danbi.jpg" width="800" height="1000" alt="하늘색 배경 위 'DEAR DANBI' 글자와 함께 카메라를 빤히 바라보는 단비 얼굴">
+          </figure>
+          <p class="bubble bub-1">엄마!</p>
+          <p class="bubble bub-3">오잉?</p>
+          <p class="bubble bub-2">놀아줘</p>
+          <img class="notice-sticker ns-1" src="assets/stickers/st-06.png" width="360" height="360" alt="" aria-hidden="true">
+          <span class="notice-ring" aria-hidden="true"></span>
+        </div>
+
+        <!-- col 3: 오늘의 단비 보드 (오늘 할일 + 오늘 상태) -->
+        <div class="notice-c">
+          <article class="today-card" aria-labelledby="todayCardTitle">
+            <header class="tc-head">
+              <div>
+                <p class="nc-overline mono">TODAY'S BOARD · 오늘의 단비</p>
+                <h3 class="tc-title" id="todayCardTitle">오늘 할일 &amp; 오늘 상태</h3>
+              </div>
+              <button class="btn btn-ink btn-sm today-edit-btn" type="button" id="todayEditBtn" hidden>✎ 오늘 상태 수정</button>
+            </header>
+            <div class="today-body" id="todayBody" aria-live="polite">
+              <p class="today-loading">오늘의 단비 보드를 불러오는 중...</p>
+            </div>
+          </article>
+          <img class="notice-sticker ns-3" src="assets/stickers/st-19.png" width="360" height="360" alt="" aria-hidden="true">
+        </div>
+      </div>
+    </div>
+    <span class="notice-halftone" aria-hidden="true"></span>
+  </section>
+
+  <!-- ============ 3. DIARY CALENDAR (home) ============ -->
   <section class="cal-sec" id="calendar" aria-labelledby="calTitle">
     <div class="wrap">
       <header class="sec-head cal-head">
@@ -136,70 +193,6 @@
         <p class="cal-foot mono" id="calFoot">‹ › 로 달을 넘기고, 날짜를 누르면 그날의 일기가 열려요 · 매일 쓰기 OK</p>
       </div>
     </div>
-  </section>
-
-  <!-- ============ 4. ATTENTION! (modern zin / binder detail) ============ -->
-  <section class="notice" id="notice" aria-labelledby="noticeTitle">
-    <div class="wrap">
-      <div class="notice-layout">
-        <!-- col 1: Attention + blue box -->
-        <div class="notice-a">
-          <div class="kicker mono kicker-light"><span class="kicker-no">03</span> ATTENTION! · 단비 공지사항</div>
-          <h2 class="attention" id="noticeTitle">Attention<span class="att-bang">!</span></h2>
-          <div class="notice-blue">
-            <p class="nb-overline mono">TO. 엄마에게</p>
-            <p class="nb-text">단비가 행복해지는 방법은 세 가지.<br><b>① 산책</b> <b>② 간식</b> <b>③ 엄마의 무릎.</b></p>
-            <p class="nb-small">준비물은 간식 한 봉지와 여유로운 마음이면 충분해요.</p>
-          </div>
-          <div class="notice-code" aria-hidden="true">
-            <div class="barcode"></div>
-            <span class="mono">ISSUE 01 / VOL. 2027 — 읽으세요!</span>
-          </div>
-        </div>
-
-        <!-- col 2: photo with speech bubbles -->
-        <div class="notice-b">
-          <figure class="notice-photo">
-            <span class="tape tape-sky" aria-hidden="true"></span>
-            <img src="assets/img/face-danbi.jpg" width="800" height="1000" alt="하늘색 배경 위 'DEAR DANBI' 글자와 함께 카메라를 빤히 바라보는 단비 얼굴">
-          </figure>
-          <p class="bubble bub-1">엄마!</p>
-          <p class="bubble bub-3">오잉?</p>
-          <p class="bubble bub-2">놀아줘</p>
-          <img class="notice-sticker ns-1" src="assets/stickers/st-06.png" width="360" height="360" alt="" aria-hidden="true">
-          <span class="notice-ring" aria-hidden="true"></span>
-        </div>
-
-        <!-- col 3: white notice card like reference -->
-        <div class="notice-c">
-          <article class="notice-card">
-            <p class="nc-overline mono">DANBI'S NOTICE · 실종(?) 안내</p>
-            <h3 class="nc-title">혹시, 이 아이를<br>보셨나요?</h3>
-            <div class="nc-grid">
-              <ul class="nc-list">
-                <li><b>이름</b> 단비</li>
-                <li><b>나이</b> 두 살 반</li>
-                <li><b>특징</b> 하얀 말티푸, 귀 끝이 살짝 까맣기</li>
-                <li><b>성격</b> 사람 너무 좋아함 · 마마보이</li>
-              </ul>
-              <div class="nc-pic">
-                <img src="assets/img/diary-oing.jpg" width="700" height="875" alt="오잉? 하고 카메라를 쳐다보는 단비">
-                <span class="mono">MAMABOY</span>
-              </div>
-            </div>
-            <p class="nc-desc">마지막 목격 장소는 <b>엄마의 무릎 위</b>. 어디서든 엄마가 보이면 꼬리를 흔들며 달려옵니다.</p>
-            <div class="nc-foot">
-              <p>발견 시 연락처: <b>010-단비-0525</b></p>
-              <p class="nc-reward">보상: 간식 한 봉지 🍖</p>
-              <p class="stars" aria-label="별 다섯 개">★★★★★</p>
-            </div>
-            <span class="nc-stamp mono" aria-hidden="true">ISSUE<br>01</span>
-          </article>
-          <img class="notice-sticker ns-3" src="assets/stickers/st-19.png" width="360" height="360" alt="" aria-hidden="true">
-        </div>
-      </div>
-    </div>
-    <span class="notice-halftone" aria-hidden="true"></span>
   </section>
   </div>
 
@@ -571,6 +564,53 @@
         <button class="btn btn-coral btn-lg" type="submit">일기 저장하기 <span aria-hidden="true">→</span></button>
       </div>
       <p class="modal-note mono">* 관리자 계정으로 로그인했을 때만 저장·수정·삭제할 수 있어요.</p>
+    </form>
+  </div>
+</div>
+
+<!-- ============ TODAY EDIT MODAL (관리자: 오늘의 단비 수정) ============ -->
+<div class="modal-backdrop" id="todayModal" hidden>
+  <div class="modal modal-today" role="dialog" aria-modal="true" aria-labelledby="todayModalTitle">
+    <div class="modal-head">
+      <div>
+        <p class="mono modal-overline">TODAY EDIT · 오늘의 단비</p>
+        <h2 class="modal-title" id="todayModalTitle">오늘 상태 수정</h2>
+      </div>
+      <button class="modal-close" type="button" aria-label="닫기" data-close-today>×</button>
+    </div>
+
+    <form id="todayForm" novalidate>
+      <p class="today-form-date mono">저장 날짜 · <b id="todayFormDate">2027.01.01 (금)</b> · 한국 시간 기준</p>
+
+      <div class="field">
+        <label for="tIntro">오늘 단비 소개 <small>(한두 줄이면 충분해요)</small></label>
+        <textarea id="tIntro" name="intro" rows="2" maxlength="140" placeholder="오늘 단비는 어떤 하루를 보내고 있나요?"></textarea>
+        <span class="char-count mono"><span id="tIntroCount">0</span>/140</span>
+      </div>
+
+      <fieldset class="today-form-status">
+        <legend>오늘 상태 <small>(짧게 한마디씩 적어 주세요)</small></legend>
+        <div class="status-inputs">
+          <label class="status-input"><span class="si-lab"><i aria-hidden="true">🥰</i> 기분</span><input type="text" id="tMood" name="mood" maxlength="24" placeholder="예: 엄마랑 붙어있어 최고"></label>
+          <label class="status-input"><span class="si-lab"><i aria-hidden="true">✨</i> 컨디션</span><input type="text" id="tCondition" name="condition" maxlength="24" placeholder="예: 쌩쌩"></label>
+          <label class="status-input"><span class="si-lab"><i aria-hidden="true">🍚</i> 식욕</span><input type="text" id="tAppetite" name="appetite" maxlength="24" placeholder="예: 간식 레이더 100%"></label>
+          <label class="status-input"><span class="si-lab"><i aria-hidden="true">🐾</i> 산책</span><input type="text" id="tWalk" name="walk" maxlength="24" placeholder="예: 강풍이라 집콕"></label>
+        </div>
+      </fieldset>
+
+      <fieldset class="today-form-todos">
+        <legend>오늘 할일 <small>(최대 5개 · 체크하고 지울 수 있어요)</small></legend>
+        <div class="todo-editor" id="tTodoEditor"></div>
+        <button class="btn btn-line btn-sm todo-add-btn" type="button" id="tTodoAdd">＋ 할일 추가</button>
+      </fieldset>
+
+      <p class="form-error" id="todayFormError" role="alert" hidden></p>
+
+      <div class="modal-actions">
+        <button class="btn btn-line" type="button" data-close-today>취소</button>
+        <button class="btn btn-coral btn-lg" type="submit">오늘 상태 저장 <span aria-hidden="true">→</span></button>
+      </div>
+      <p class="modal-note mono">* 관리자 계정으로 로그인했을 때만 저장할 수 있어요.</p>
     </form>
   </div>
 </div>

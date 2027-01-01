@@ -18,8 +18,10 @@
   var ADMIN_EMAIL = 'ssongmovie.sz@gmail.com';
   var AUTH_KEY = 'dear_danbi_admin_auth_v1';
   var ENTRIES_TABLE = 'dear_danbi_entries';
+  var STATUS_TABLE = 'dear_danbi_status';
   var PHOTO_BUCKET = 'dear-danbi-photos';
   var STICKER_MAX = 4;
+  var TODO_MAX = 5;
 
   /* ---------- 기분 스티커 8종 (모달 선택지) ---------- */
   var MOODS = [
@@ -270,9 +272,20 @@
     var names = ['일요일', '월요일', '화요일', '수요일', '목요일', '금요일', '토요일'];
     return names[parseDate(str).getDay()];
   }
+  /* 한국 시간(KST, UTC+9) 기준 오늘 날짜 — 서버·기기 시간대와 상관없이 항상 한국 날짜 */
+  function kstNow() {
+    return new Date(Date.now() + 9 * 3600 * 1000);
+  }
+  function kstTodayStr() {
+    var d = kstNow();
+    return d.getUTCFullYear() + '-' + pad2(d.getUTCMonth() + 1) + '-' + pad2(d.getUTCDate());
+  }
   function todayStr() {
-    var d = new Date();
-    return d.getFullYear() + '-' + pad2(d.getMonth() + 1) + '-' + pad2(d.getDate());
+    return kstTodayStr();
+  }
+  var WEEK_SHORT = ['일', '월', '화', '수', '목', '금', '토'];
+  function dateBadgeText(dateStr) {
+    return formatDate(dateStr) + ' (' + WEEK_SHORT[parseDate(dateStr).getDay()] + ')';
   }
   function hashStr(s) {
     var h = 5381;
@@ -555,6 +568,387 @@
       openModal(null, date);
     } else {
       showToast(formatDate(date) + ' 일기는 아직 없어요.');
+    }
+  });
+
+  /* ---------- today board (홈: Attention! — 오늘의 단비 소개 · 할일 · 상태) ---------- */
+  var STATUS_FIELDS = [
+    { key: 'mood_label', slug: 'mood', label: '기분', emoji: '🥰' },
+    { key: 'condition_label', slug: 'condition', label: '컨디션', emoji: '✨' },
+    { key: 'appetite_label', slug: 'appetite', label: '식욕', emoji: '🍚' },
+    { key: 'walk_label', slug: 'walk', label: '산책', emoji: '🐾' }
+  ];
+  var DEFAULT_INTRO = '오늘의 단비 소개가 아직 없어요. 단비 엄마가 로그인해서 오늘 하루를 적어 주면 여기에 보여요.';
+
+  var todayDateText = document.getElementById('todayDateText');
+  var todayIntroEl = document.getElementById('todayIntro');
+  var todayIntroNote = document.getElementById('todayIntroNote');
+  var todayBodyEl = document.getElementById('todayBody');
+  var todayEditBtn = document.getElementById('todayEditBtn');
+  var todayModal = document.getElementById('todayModal');
+  var todayForm = document.getElementById('todayForm');
+  var todayFormDate = document.getElementById('todayFormDate');
+  var todayFormError = document.getElementById('todayFormError');
+  var tIntro = document.getElementById('tIntro');
+  var tIntroCount = document.getElementById('tIntroCount');
+  var tMood = document.getElementById('tMood');
+  var tCondition = document.getElementById('tCondition');
+  var tAppetite = document.getElementById('tAppetite');
+  var tWalk = document.getElementById('tWalk');
+  var tTodoEditor = document.getElementById('tTodoEditor');
+  var tTodoAdd = document.getElementById('tTodoAdd');
+
+  var todayRow = null;          // 지금 보여 주는 오늘(또는 최근) 기록 행
+  var todayLoaded = false;
+  var todayError = false;
+  var todaySaving = false;
+  var editTodos = [];           // 모달에서 편집 중인 할일 목록
+  var todayEditReturnFocus = null;
+
+  function normalizeTodos(raw) {
+    var list = [];
+    if (!Array.isArray(raw)) return list;
+    raw.forEach(function (t, i) {
+      if (typeof t === 'string') {
+        var s = t.trim();
+        if (s) list.push({ id: 't' + (i + 1), text: s.slice(0, 60), done: false });
+        return;
+      }
+      if (!t || typeof t !== 'object') return;
+      var text = String(t.text != null ? t.text : (t.label != null ? t.label : '')).replace(/\s+/g, ' ').trim();
+      if (!text) return;
+      list.push({ id: String(t.id || ('t' + (i + 1))), text: text.slice(0, 60), done: !!t.done });
+    });
+    return list.slice(0, 8);
+  }
+
+  async function apiFetchStatus() {
+    var res = await fetch(
+      SUPABASE_URL + '/rest/v1/' + STATUS_TABLE + '?select=*&order=status_date.desc&limit=1',
+      { headers: authHeaders() }
+    );
+    if (!res.ok) throw httpError(res.status);
+    var rows = await res.json();
+    return (Array.isArray(rows) && rows.length) ? rows[0] : null;
+  }
+
+  async function apiSaveStatus(payload) {
+    var res = await fetch(SUPABASE_URL + '/rest/v1/' + STATUS_TABLE + '?status_date=eq.' + encodeURIComponent(payload.status_date), {
+      method: 'PATCH',
+      headers: jsonHeaders({ Prefer: 'return=representation' }),
+      body: JSON.stringify(payload)
+    });
+    if (!res.ok) throw httpError(res.status);
+    var data = await res.json().catch(function () { return []; });
+    if (Array.isArray(data) && data.length) return data[0];
+    // 오늘 날짜 행이 아직 없으면 새로 INSERT
+    var ins = await fetch(SUPABASE_URL + '/rest/v1/' + STATUS_TABLE, {
+      method: 'POST',
+      headers: jsonHeaders({ Prefer: 'return=representation' }),
+      body: JSON.stringify([payload])
+    });
+    if (!ins.ok) throw httpError(ins.status);
+    var idata = await ins.json().catch(function () { return []; });
+    return (idata && idata[0]) || payload;
+  }
+
+  function renderToday() {
+    if (!todayBodyEl) return;
+    var today = kstTodayStr();
+    if (todayDateText) todayDateText.textContent = dateBadgeText(today);
+    var row = todayRow;
+    var admin = isAdmin();
+    var fallback = !!(row && row.status_date && row.status_date !== today);
+
+    if (todayIntroEl) {
+      if (!todayLoaded) todayIntroEl.textContent = todayError ? '오늘의 단비를 불러오지 못했어요. 잠시 후 다시 시도해 주세요.' : '오늘의 단비를 불러오는 중...';
+      else todayIntroEl.textContent = (row && row.intro) ? row.intro : DEFAULT_INTRO;
+    }
+    if (todayIntroNote) {
+      if (!todayLoaded) todayIntroNote.textContent = todayError ? '인터넷 연결을 확인하고 새로고침해 주세요.' : '잠시만 기다려 주세요.';
+      else if (fallback) todayIntroNote.textContent = '최근 기록(' + formatDate(row.status_date) + ')을 보여 주고 있어요. 오늘 기록은 아직 없어요.';
+      else todayIntroNote.textContent = admin ? '✎ 오늘 상태 수정 또는 할일 체크박스로 오늘의 단비를 고칠 수 있어요.' : '오늘의 단비 · 매일 새 기록으로 업데이트돼요.';
+    }
+    if (todayEditBtn) todayEditBtn.hidden = !(todayLoaded && admin);
+
+    if (!todayLoaded) {
+      todayBodyEl.innerHTML = '<p class="today-loading">' + (todayError ? '오늘의 단비를 불러오지 못했어요.<small>인터넷 연결을 확인한 뒤 새로고침해 주세요.</small>' : '오늘의 단비 보드를 불러오는 중...') + '</p>';
+      return;
+    }
+
+    var todos = normalizeTodos(row && row.todos);
+    var doneCount = todos.filter(function (t) { return t.done; }).length;
+    var todoHtml = todos.length ? todos.map(function (t, i) {
+      var box;
+      if (admin) {
+        box = '<button class="todo-box" type="button" role="checkbox" aria-checked="' + (t.done ? 'true' : 'false') + '" data-todo-i="' + i + '" aria-label="' + esc(t.text) + (t.done ? ' 완료 해제' : ' 완료 체크') + '"><span aria-hidden="true">✓</span></button>';
+      } else {
+        box = '<span class="todo-box" aria-hidden="true">✓</span>';
+      }
+      return '<li class="today-todo' + (t.done ? ' is-done' : '') + '">' + box + '<span class="todo-text">' + esc(t.text) + '</span></li>';
+    }).join('') : '<li class="today-todo is-empty">아직 오늘 할일이 없어요.</li>';
+
+    var statusHtml = STATUS_FIELDS.map(function (f) {
+      var val = row && row[f.key] ? String(row[f.key]).trim() : '';
+      return '<div class="status-card st-' + f.slug + '">' +
+        '<div class="status-top"><span class="status-emoji" aria-hidden="true">' + f.emoji + '</span><span class="status-label mono">' + f.label + '</span></div>' +
+        '<p class="status-val' + (val ? '' : ' is-empty') + '">' + esc(val || '아직 없음') + '</p>' +
+      '</div>';
+    }).join('');
+
+    todayBodyEl.innerHTML =
+      '<section class="today-todos" aria-labelledby="todayTodosTitle">' +
+        '<div class="today-sub-head">' +
+          '<h4 class="today-sub-title" id="todayTodosTitle"><span aria-hidden="true">📝</span> 오늘 할일</h4>' +
+          '<span class="today-todo-count mono">' + (todos.length ? doneCount + ' / ' + todos.length + ' 완료' : '0개') + '</span>' +
+        '</div>' +
+        '<ul class="today-todo-list">' + todoHtml + '</ul>' +
+      '</section>' +
+      '<section class="today-moods" aria-labelledby="todayMoodsTitle">' +
+        '<div class="today-sub-head">' +
+          '<h4 class="today-sub-title" id="todayMoodsTitle"><span aria-hidden="true">🐾</span> 오늘 상태</h4>' +
+          (fallback ? '<span class="today-todo-count mono">최근 기록 ' + formatDate(row.status_date) + '</span>' : '') +
+        '</div>' +
+        '<div class="today-status-grid">' + statusHtml + '</div>' +
+      '</section>' +
+      '<p class="today-foot mono">' + (admin
+        ? '* 체크박스를 누르면 오늘 할일 완료 체크 · ✎ 오늘 상태 수정에서 소개·할일·상태를 모두 고칠 수 있어요.'
+        : '* 오늘의 단비는 단비 엄마만 고칠 수 있어요. (읽기 전용)') + '</p>';
+  }
+
+  async function reloadToday() {
+    try {
+      var row = await apiFetchStatus();
+      todayRow = row;
+      todayLoaded = true;
+      todayError = false;
+      renderToday();
+      return true;
+    } catch (e) {
+      if (!todayLoaded) todayError = true;
+      renderToday();
+      return false;
+    }
+  }
+
+  function buildStatusPayload(todos) {
+    var src = todayRow || {};
+    return {
+      status_date: kstTodayStr(),
+      intro: String(src.intro || ''),
+      mood_label: String(src.mood_label || ''),
+      condition_label: String(src.condition_label || ''),
+      appetite_label: String(src.appetite_label || ''),
+      walk_label: String(src.walk_label || ''),
+      todos: todos,
+      updated_at: new Date().toISOString()
+    };
+  }
+
+  function handleTodayExpired() {
+    clearAuthSession();
+    updateAdminUI();
+    renderDiary();
+  }
+
+  async function handleTodoToggle(ev) {
+    var btn = ev.target.closest('[data-todo-i]');
+    if (!btn || todaySaving) return;
+    if (!isAdmin()) return;
+    var idx = Number(btn.getAttribute('data-todo-i'));
+    var prevRow = todayRow;
+    var todos = normalizeTodos(prevRow && prevRow.todos);
+    if (!todos[idx]) return;
+    todos[idx].done = !todos[idx].done;
+    var session = await freshAdminSession();
+    if (!session) return;
+    todaySaving = true;
+    var today = kstTodayStr();
+    todayRow = Object.assign({}, prevRow || {}, {
+      status_date: today,
+      intro: (prevRow && prevRow.intro) || '',
+      mood_label: (prevRow && prevRow.mood_label) || '',
+      condition_label: (prevRow && prevRow.condition_label) || '',
+      appetite_label: (prevRow && prevRow.appetite_label) || '',
+      walk_label: (prevRow && prevRow.walk_label) || '',
+      todos: todos
+    });
+    renderToday();
+    try {
+      var saved = await apiSaveStatus(buildStatusPayload(todos));
+      todayRow = saved;
+      todayLoaded = true;
+      todayError = false;
+      renderToday();
+      showToast(todos[idx].done ? '할일 완료! 🐾' : '체크를 풀었어요.');
+    } catch (e) {
+      todayRow = prevRow;
+      renderToday();
+      if (e && (e.status === 401 || e.status === 403)) {
+        handleTodayExpired();
+        showToast('관리자 로그인이 만료됐어요. 다시 로그인해 주세요.');
+      } else {
+        showToast('오늘 할일을 저장하지 못했어요. 잠시 후 다시 시도해 주세요.');
+      }
+    } finally {
+      todaySaving = false;
+    }
+  }
+  if (todayBodyEl) todayBodyEl.addEventListener('click', handleTodoToggle);
+  if (todayEditBtn) todayEditBtn.addEventListener('click', function () { openTodayModal(); });
+
+  /* ---------- today edit modal (관리자: 오늘 소개·할일·상태 한 번에 수정) ---------- */
+  function todayShowError(msg) { todayFormError.textContent = msg; todayFormError.hidden = false; }
+  function todayHideError() { todayFormError.hidden = true; todayFormError.textContent = ''; }
+
+  function renderTodoEditor() {
+    if (!tTodoEditor) return;
+    tTodoEditor.innerHTML = editTodos.map(function (t, i) {
+      return '<div class="todo-edit-row" data-row="' + i + '">' +
+        '<label class="todo-edit-check" title="완료 체크"><input type="checkbox" data-tdone' + (t.done ? ' checked' : '') + ' aria-label="' + esc(t.text || ('할일 ' + (i + 1))) + ' 완료"><span class="todo-edit-box" aria-hidden="true">✓</span></label>' +
+        '<input type="text" data-ttext maxlength="40" value="' + esc(t.text || '') + '" placeholder="예: 저녁 빗질 &amp; 발 닦기" aria-label="할일 ' + (i + 1) + '">' +
+        '<button type="button" class="todo-edit-del" data-tremove="' + i + '" aria-label="' + (i + 1) + '번째 할일 지우기">×</button>' +
+      '</div>';
+    }).join('');
+    tTodoAdd.disabled = editTodos.length >= TODO_MAX;
+    tTodoAdd.textContent = editTodos.length >= TODO_MAX ? '할일은 최대 ' + TODO_MAX + '개까지' : '＋ 할일 추가';
+  }
+
+  function openTodayModal() {
+    if (!isAdmin()) { openAdminModal(); return; }
+    todayEditReturnFocus = document.activeElement;
+    var row = todayRow || {};
+    todayFormDate.textContent = dateBadgeText(kstTodayStr());
+    tIntro.value = String(row.intro || '');
+    tIntroCount.textContent = String(tIntro.value.length);
+    tMood.value = String(row.mood_label || '');
+    tCondition.value = String(row.condition_label || '');
+    tAppetite.value = String(row.appetite_label || '');
+    tWalk.value = String(row.walk_label || '');
+    var todos = normalizeTodos(row.todos);
+    if (!todos.length) todos = [{ id: '', text: '', done: false }];
+    editTodos = todos.map(function (t) { return { id: t.id || '', text: t.text || '', done: !!t.done }; });
+    renderTodoEditor();
+    todayHideError();
+    todayModal.hidden = false;
+    todayModal.scrollTop = 0;
+    document.body.style.overflow = 'hidden';
+    window.setTimeout(function () { tIntro.focus(); }, 60);
+  }
+
+  function closeTodayModal(skipFocus) {
+    if (!todayModal) return;
+    todayModal.hidden = true;
+    if (modal.hidden && dayModal.hidden && adminModal.hidden) document.body.style.overflow = '';
+    if (!skipFocus && todayEditReturnFocus && todayEditReturnFocus.focus) todayEditReturnFocus.focus();
+    todayEditReturnFocus = null;
+  }
+
+  Array.prototype.forEach.call(document.querySelectorAll('[data-close-today]'), function (b) {
+    b.addEventListener('click', function () { closeTodayModal(); });
+  });
+  todayModal.addEventListener('mousedown', function (ev) {
+    if (ev.target === todayModal) closeTodayModal();
+  });
+  tIntro.addEventListener('input', function () {
+    tIntroCount.textContent = String(tIntro.value.length);
+    todayHideError();
+  });
+  [tMood, tCondition, tAppetite, tWalk].forEach(function (inp) {
+    inp.addEventListener('input', todayHideError);
+  });
+  tTodoEditor.addEventListener('input', function (ev) {
+    var rowEl = ev.target.closest('.todo-edit-row');
+    if (!rowEl) return;
+    var i = Number(rowEl.getAttribute('data-row'));
+    if (!editTodos[i]) return;
+    if (ev.target.matches('[data-ttext]')) editTodos[i].text = ev.target.value;
+    if (ev.target.matches('[data-tdone]')) editTodos[i].done = ev.target.checked;
+    todayHideError();
+  });
+  tTodoEditor.addEventListener('change', function (ev) {
+    if (!ev.target.matches('[data-tdone]')) return;
+    var rowEl = ev.target.closest('.todo-edit-row');
+    if (!rowEl) return;
+    var i = Number(rowEl.getAttribute('data-row'));
+    if (editTodos[i]) editTodos[i].done = ev.target.checked;
+  });
+  tTodoEditor.addEventListener('click', function (ev) {
+    var rm = ev.target.closest('[data-tremove]');
+    if (!rm) return;
+    var i = Number(rm.getAttribute('data-tremove'));
+    editTodos.splice(i, 1);
+    if (!editTodos.length) editTodos.push({ id: '', text: '', done: false });
+    renderTodoEditor();
+  });
+  tTodoAdd.addEventListener('click', function () {
+    if (editTodos.length >= TODO_MAX) return;
+    editTodos.push({ id: '', text: '', done: false });
+    renderTodoEditor();
+    var inputs = tTodoEditor.querySelectorAll('[data-ttext]');
+    if (inputs.length) inputs[inputs.length - 1].focus();
+  });
+
+  todayForm.addEventListener('submit', async function (ev) {
+    ev.preventDefault();
+    if (todaySaving) return;
+    todayHideError();
+    if (!isAdmin()) { closeTodayModal(true); openAdminModal(); return; }
+    var intro = tIntro.value.replace(/\s+/g, ' ').trim();
+    var mood = tMood.value.replace(/\s+/g, ' ').trim();
+    var cond = tCondition.value.replace(/\s+/g, ' ').trim();
+    var appetite = tAppetite.value.replace(/\s+/g, ' ').trim();
+    var walk = tWalk.value.replace(/\s+/g, ' ').trim();
+    if (!intro) { todayShowError('오늘 단비 소개를 한두 줄 적어 주세요.'); tIntro.focus(); return; }
+    if (!mood || !cond || !appetite || !walk) { todayShowError('오늘 상태(기분·컨디션·식욕·산책)를 모두 적어 주세요.'); return; }
+    var todos = [];
+    editTodos.forEach(function (t) {
+      var text = String(t.text || '').replace(/\s+/g, ' ').trim();
+      if (!text) return;
+      todos.push({ id: t.id || ('n' + Math.random().toString(36).slice(2, 7)), text: text.slice(0, 40), done: !!t.done });
+    });
+    if (!todos.length) { todayShowError('오늘 할일을 한 개 이상 적어 주세요.'); return; }
+    if (todos.length > TODO_MAX) { todayShowError('할일은 최대 ' + TODO_MAX + '개까지 넣을 수 있어요.'); return; }
+
+    var session = await freshAdminSession();
+    if (!session) return;
+
+    var payload = {
+      status_date: kstTodayStr(),
+      intro: intro.slice(0, 140),
+      mood_label: mood.slice(0, 24),
+      condition_label: cond.slice(0, 24),
+      appetite_label: appetite.slice(0, 24),
+      walk_label: walk.slice(0, 24),
+      todos: todos,
+      updated_at: new Date().toISOString()
+    };
+
+    todaySaving = true;
+    var submitBtn = todayForm.querySelector('button[type="submit"]');
+    var prevHTML = submitBtn.innerHTML;
+    submitBtn.disabled = true;
+    submitBtn.textContent = '저장 중...';
+    try {
+      var saved = await apiSaveStatus(payload);
+      todayRow = saved;
+      todayLoaded = true;
+      todayError = false;
+      closeTodayModal(true);
+      renderToday();
+      showToast('오늘의 단비를 저장했어요! 🐾');
+    } catch (e) {
+      if (e && (e.status === 401 || e.status === 403)) {
+        closeTodayModal(true);
+        handleTodayExpired();
+        showToast('관리자 로그인이 만료됐어요. 다시 로그인해 주세요.');
+      } else {
+        todayShowError('저장에 실패했어요. 잠시 후 다시 시도해 주세요.');
+      }
+    } finally {
+      todaySaving = false;
+      submitBtn.disabled = false;
+      submitBtn.innerHTML = prevHTML;
     }
   });
 
@@ -1076,6 +1470,7 @@
   document.addEventListener('keydown', function (ev) {
     if (ev.key !== 'Escape') return;
     if (!adminModal.hidden) { closeAdminModal(); return; }
+    if (!todayModal.hidden) { closeTodayModal(); return; }
     if (!modal.hidden) { closeModal(); return; }
     if (!dayModal.hidden) closeDayModal();
   });
@@ -1155,6 +1550,7 @@
       dayAddBtn.hidden = !loggedIn;
       renderDayModal();
     }
+    renderToday();
   }
 
   /* ---------- toast ---------- */
@@ -1210,13 +1606,15 @@
   window.addEventListener('hashchange', routeFromLocation);
 
   /* ---------- init ---------- */
-  var nowDate = new Date();
-  calYear = nowDate.getFullYear();
-  calMonth = nowDate.getMonth();
+  var nowDate = kstNow();
+  calYear = nowDate.getUTCFullYear();
+  calMonth = nowDate.getUTCMonth();
   routeFromLocation();
   updateAdminUI();
   renderDiary();
   renderCalendar();
+  renderToday();
+  reloadToday();
   filterBtns.forEach(function (b) {
     b.setAttribute('aria-pressed', b.classList.contains('is-active') ? 'true' : 'false');
   });

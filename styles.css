@@ -1266,3 +1266,170 @@ body.is-admin .diary-mood{margin-right:72px}
   .sticker-picker{grid-template-columns:repeat(5, minmax(0,1fr)); gap:5px}
   .pick-sticker{padding:4px; border-radius:10px}
 }
+
+/* =====================================================================
+   V3 — ATTENTION! 오늘의 단비 보드 (홈 상단 이동 · 소개·할일·상태)
+   ===================================================================== */
+.notice{padding:58px 0 66px}
+.notice-layout{gap:28px}
+.notice-c{align-items:stretch}
+.today-date-badge{
+  display:inline-flex; align-items:center; gap:8px; align-self:flex-start; margin:0 0 16px; padding:4px 13px 4px 4px;
+  border:1.5px solid #FBF7EE; border-radius:999px; background:rgba(131,199,230,.14);
+  box-shadow:3px 3px 0 rgba(131,199,230,.55); transform:rotate(-1.2deg);
+}
+.tdb-lab{
+  display:inline-grid; place-items:center; padding:4px 10px; border-radius:999px; background:var(--sky); color:var(--ink);
+  font-family:var(--font-mono); font-size:9px; font-weight:700; letter-spacing:.16em; line-height:1.2;
+}
+.tdb-date{font-family:var(--font-display); font-weight:800; font-size:19px; line-height:1.1; letter-spacing:.01em; color:#FBF7EE; font-variation-settings:"opsz" 60,"SOFT" 60}
+.today-intro{padding:17px 19px 15px}
+.today-intro .nb-overline{margin-bottom:6px}
+.today-intro .nb-text{font-size:21px; line-height:1.42; margin:0 0 8px}
+.today-intro .nb-small{margin:0; font-size:11px; color:#24485B}
+
+/* white board card */
+.today-card{
+  position:relative; z-index:2; width:100%; display:flex; flex-direction:column;
+  padding:20px 20px 15px; background:#FBF8F1; color:var(--ink); border-radius:6px;
+  border:1.5px solid #FBF8F1; box-shadow:10px 10px 0 var(--sky); transform:rotate(.8deg);
+}
+.tc-head{display:flex; align-items:flex-start; justify-content:space-between; gap:8px 10px; flex-wrap:wrap; margin-bottom:10px}
+.tc-title{margin:0; font-family:var(--font-hand); font-weight:700; font-size:29px; line-height:1.06; letter-spacing:-.01em}
+.today-edit-btn{margin-left:auto; padding:8px 12px; font-size:11.5px; font-family:var(--font-grotesk); box-shadow:3px 3px 0 var(--sky-deep)}
+.today-body{flex:1; display:flex; flex-direction:column}
+.today-loading{margin:6px 0 10px; padding:18px 12px; border:1.5px dashed #B9CFDC; border-radius:10px; text-align:center; font-family:var(--font-hand); font-weight:700; font-size:20px; line-height:1.35; color:var(--ink-2)}
+.today-loading small{display:block; margin-top:2px; font-family:var(--font-body); font-weight:400; font-size:11px; color:var(--muted)}
+
+.today-sub-head{display:flex; align-items:baseline; justify-content:space-between; gap:8px; margin-bottom:7px}
+.today-sub-title{margin:0; display:flex; align-items:center; gap:5px; font-family:var(--font-hand); font-weight:700; font-size:23px; line-height:1.1; letter-spacing:-.01em}
+.today-sub-title > span{font-size:16px; line-height:1}
+.today-todo-count{font-size:9px; letter-spacing:.08em; color:var(--muted); white-space:nowrap}
+
+.today-todo-list{list-style:none; margin:0 0 13px; padding:0; display:grid; gap:6px}
+.today-todo{
+  display:flex; align-items:center; gap:9px; min-width:0; padding:7px 10px 7px 8px;
+  border:1.5px solid var(--ink); border-radius:10px; background:#FFFEFB;
+  box-shadow:2px 2px 0 rgba(86,135,165,.35); font-size:12.8px; font-weight:500; line-height:1.35;
+}
+.today-todo.is-done{background:var(--sky-pale); color:var(--ink-2); box-shadow:2px 2px 0 rgba(86,135,165,.2)}
+.today-todo.is-empty{border-style:dashed; border-color:#B9CFDC; box-shadow:none; background:transparent; font-family:var(--font-hand); font-weight:700; font-size:18px; color:var(--muted); justify-content:center; padding:11px 10px}
+.todo-box{
+  flex-shrink:0; width:21px; height:21px; display:grid; place-items:center; padding:0;
+  border:1.8px solid var(--ink); border-radius:6px; background:#fff; color:transparent;
+  font-family:var(--font-body); font-size:13px; font-weight:700; line-height:1;
+}
+.today-todo.is-done .todo-box{background:var(--coral); color:#fff}
+button.todo-box{cursor:pointer; box-shadow:1.5px 1.5px 0 var(--ink); transition:transform .12s, background .12s; -webkit-tap-highlight-color:transparent}
+button.todo-box:hover{transform:translateY(-1px)}
+button.todo-box:active{transform:none}
+.todo-text{min-width:0; word-break:keep-all}
+.today-todo.is-done .todo-text{text-decoration:line-through; text-decoration-thickness:1.5px; text-decoration-color:rgba(30,36,43,.4)}
+
+.today-moods{margin-bottom:10px}
+.today-status-grid{display:grid; grid-template-columns:repeat(2, minmax(0,1fr)); gap:8px}
+.status-card{
+  min-width:0; padding:8px 10px 9px; border:1.5px solid var(--ink); border-radius:12px; background:#fff;
+  box-shadow:2.5px 2.5px 0 var(--sky);
+}
+.status-card.st-mood{box-shadow:2.5px 2.5px 0 var(--pink)}
+.status-card.st-condition{box-shadow:2.5px 2.5px 0 var(--mint)}
+.status-card.st-appetite{box-shadow:2.5px 2.5px 0 var(--yellow)}
+.status-card.st-walk{box-shadow:2.5px 2.5px 0 var(--sky)}
+.status-top{display:flex; align-items:center; gap:4px; margin-bottom:1px}
+.status-emoji{font-size:14px; line-height:1}
+.status-label{font-family:var(--font-mono); font-size:8.5px; letter-spacing:.14em; color:var(--muted)}
+.status-val{margin:0; font-family:var(--font-hand); font-weight:700; font-size:19px; line-height:1.14; color:var(--ink); word-break:keep-all}
+.status-val.is-empty{color:#9FB0BC; font-size:17px}
+.today-foot{margin:auto 0 0; padding-top:6px; font-size:8px; letter-spacing:.03em; line-height:1.55; color:var(--muted)}
+
+/* today edit modal */
+.modal-today{width:min(600px, 100%)}
+.today-form-date{margin:0 0 11px; padding:7px 11px; border:1.5px dashed var(--ink); border-radius:9px; background:var(--sky-wash); font-size:10px; letter-spacing:.06em; color:var(--ink-2)}
+.today-form-date b{font-weight:700; color:var(--ink)}
+.today-form-status,.today-form-todos{border:0; padding:0; margin:0 0 13px; min-width:0}
+.today-form-status legend,.today-form-todos legend{display:block; margin-bottom:6px; padding:0; font-family:var(--font-grotesk); font-weight:700; font-size:12.5px}
+.today-form-status legend small,.today-form-todos legend small{font-weight:400; color:var(--muted); font-size:11px}
+.status-inputs{display:grid; grid-template-columns:repeat(2, minmax(0,1fr)); gap:8px}
+.status-input{display:block; margin:0}
+.si-lab{display:flex; align-items:center; gap:4px; margin-bottom:3px; font-family:var(--font-grotesk); font-weight:700; font-size:11.5px; color:var(--ink-2)}
+.si-lab i{font-style:normal; font-size:13px}
+.status-input input{width:100%; padding:9px 10px; border:2px solid var(--ink); border-radius:10px; background:#FFFEFB; font-size:13px; outline:none; transition:box-shadow .15s}
+.status-input input:focus{box-shadow:0 0 0 3px var(--sky)}
+.todo-editor{display:grid; gap:7px; margin-bottom:8px}
+.todo-edit-row{display:flex; align-items:center; gap:7px}
+.todo-edit-check{position:relative; flex-shrink:0; width:28px; height:28px; display:grid; place-items:center; cursor:pointer}
+.todo-edit-check input{position:absolute; inset:0; width:100%; height:100%; margin:0; opacity:0; cursor:pointer}
+.todo-edit-box{width:24px; height:24px; display:grid; place-items:center; border:2px solid var(--ink); border-radius:7px; background:#fff; color:transparent; font-size:14px; font-weight:700; box-shadow:2px 2px 0 var(--ink)}
+.todo-edit-check input:checked + .todo-edit-box{background:var(--coral); color:#fff}
+.todo-edit-check input:focus-visible + .todo-edit-box{outline:3px solid var(--sky-deep); outline-offset:2px}
+.todo-edit-row input[type=text]{flex:1; min-width:0; padding:9px 10px; border:2px solid var(--ink); border-radius:10px; background:#FFFEFB; font-size:13px; outline:none; transition:box-shadow .15s}
+.todo-edit-row input[type=text]:focus{box-shadow:0 0 0 3px var(--sky)}
+.todo-edit-del{flex-shrink:0; width:28px; height:28px; display:grid; place-items:center; border:2px solid var(--ink); border-radius:50%; background:var(--paper); font-size:16px; line-height:1; cursor:pointer; box-shadow:2px 2px 0 var(--ink)}
+.todo-edit-del:hover{background:var(--ink); color:var(--cream)}
+.todo-add-btn{box-shadow:3px 3px 0 var(--ink)}
+.todo-add-btn:disabled{opacity:.55; cursor:default; transform:none}
+
+@media (max-width: 1060px){
+  .notice-c .today-card{max-width:600px; margin:0 auto}
+}
+@media (max-width: 900px){
+  .notice{padding:42px 0 50px}
+  .notice-c .today-card{max-width:none; transform:none}
+  .notice-b{padding:8px 0 6px}
+}
+@media (max-width: 760px){
+  .notice{padding:22px 0 30px}
+  .notice-layout{gap:13px}
+  .notice-a .kicker{margin-bottom:5px}
+  .attention{font-size:50px; margin:0 0 9px; text-shadow:2px 2px 0 var(--sky-deep)}
+  .today-date-badge{margin-bottom:9px; padding:3px 11px 3px 3px; gap:6px; box-shadow:2px 2px 0 rgba(131,199,230,.55)}
+  .tdb-lab{font-size:8px; padding:3px 8px}
+  .tdb-date{font-size:16px}
+  .today-intro{padding:11px 12px 10px}
+  .today-intro .nb-overline{margin-bottom:4px; font-size:8px}
+  .today-intro .nb-text{font-size:17.5px; line-height:1.38; margin-bottom:5px}
+  .today-intro .nb-small{font-size:9.5px; line-height:1.5}
+  .notice-code{display:none}
+
+  /* photo strip (compact) */
+  .notice-b{padding:0; min-height:0}
+  .notice-photo{width:78px; padding:5px 5px 4px; border-width:1.5px; box-shadow:4px 4px 0 var(--coral)}
+  .notice-photo .tape{top:-8px; width:52px; height:14px}
+  .bubble{font-size:13px; padding:2px 8px; border-width:1.5px; border-radius:10px; box-shadow:2px 2px 0 var(--ink)}
+  .bubble::after{bottom:-6px; width:8px; height:8px}
+  .bub-1{top:0; right:16%}
+  .bub-2{bottom:0; left:14%}
+  .bub-3{bottom:36%; right:5%; font-size:12px}
+  .ns-1{width:54px; left:14%; top:0}
+  .ns-3{width:60px; right:10%; top:-8px}
+  .notice-ring{display:none}
+
+  .today-card{padding:13px 12px 11px; transform:none; box-shadow:6px 7px 0 var(--sky); border-radius:8px}
+  .tc-head{margin-bottom:8px}
+  .today-card .nc-overline{font-size:8px; margin-bottom:3px}
+  .tc-title{font-size:25px}
+  .today-edit-btn{padding:7px 10px; font-size:11px; box-shadow:2px 2px 0 var(--sky-deep)}
+  .today-sub-head{margin-bottom:5px}
+  .today-sub-title{font-size:21px}
+  .today-todo-list{gap:5px; margin-bottom:10px}
+  .today-todo{padding:6px 8px 6px 7px; gap:7px; font-size:12px; box-shadow:1.5px 1.5px 0 rgba(86,135,165,.35)}
+  .todo-box{width:19px; height:19px; font-size:12px; border-radius:5px}
+  .today-status-grid{grid-template-columns:repeat(4, minmax(0,1fr)); gap:5px}
+  .status-card{padding:6px 5px 7px; border-radius:9px; box-shadow:2px 2px 0 var(--sky)}
+  .status-card.st-mood{box-shadow:2px 2px 0 var(--pink)}
+  .status-card.st-condition{box-shadow:2px 2px 0 var(--mint)}
+  .status-card.st-appetite{box-shadow:2px 2px 0 var(--yellow)}
+  .status-card.st-walk{box-shadow:2px 2px 0 var(--sky)}
+  .status-top{gap:3px; flex-wrap:wrap}
+  .status-emoji{font-size:12px}
+  .status-label{font-size:7.5px; letter-spacing:.08em}
+  .status-val{font-size:16px; line-height:1.15}
+  .status-val.is-empty{font-size:14px}
+  .today-foot{font-size:7.5px; padding-top:5px}
+
+  .modal-today{padding:16px 14px 12px}
+  .status-inputs{gap:6px}
+  .status-input input{padding:8px 9px; font-size:12.5px}
+  .todo-edit-row input[type=text]{font-size:12.5px; padding:8px 9px}
+}
