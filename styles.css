@@ -189,20 +189,21 @@ button,input,textarea{font:inherit; color:inherit}
 }
 
 .hero-visual{position:relative; display:flex; align-items:center; justify-content:center; min-height:520px; padding:12px 0}
+.cover-stage{position:relative; width:min(320px, 100%)}
 .hero-blob{
-  position:absolute; width:496px; height:496px; left:50%; top:50%;
-  transform:translate(-42%,-53%) rotate(-8deg);
-  background:var(--yellow); border-radius:46% 54% 55% 45% / 52% 44% 56% 48%;
-  box-shadow:12px 14px 0 rgba(30,36,43,.85);
+  position:absolute; z-index:1; width:88%; height:88%; right:-18px; bottom:-14px; left:auto; top:auto;
+  transform:rotate(-7deg);
+  background:var(--ink); border-radius:48% 52% 45% 55% / 50% 45% 55% 50%;
+  box-shadow:none;
 }
 .cover-card{
-  position:relative; z-index:2; width:min(432px, 100%); margin:0; padding:14px 14px 11px;
+  position:relative; z-index:2; width:100%; margin:0; padding:14px 14px 11px;
   background:var(--paper); border:2px solid var(--ink); border-radius:6px;
-  box-shadow:10px 12px 0 var(--ink); transform:rotate(2.2deg);
+  box-shadow:7px 9px 0 var(--ink); transform:rotate(2.2deg);
 }
 .cover-img-wrap{border:1.5px solid var(--ink); overflow:hidden; background:var(--sky); aspect-ratio:1/1}
 .cover-img-wrap img{display:block; width:100%; height:100%; object-fit:cover}
-.cover-cap{display:flex; justify-content:flex-start; gap:14px; padding-top:8px; font-size:9.5px; letter-spacing:.09em; color:var(--ink-2)}
+.cover-cap{display:flex; justify-content:center; gap:10px; padding-top:7px; font-size:8.5px; letter-spacing:.08em; color:var(--ink-2)}
 .tape{
   position:absolute; z-index:4; width:96px; height:26px; opacity:.94;
   clip-path:polygon(0 6%,4% 0,96% 0,100% 8%,98% 20%,100% 32%,98% 44%,100% 56%,98% 68%,100% 80%,97% 92%,94% 100%,4% 100%,0 92%,3% 80%,0 68%,3% 56%,0 44%,3% 32%,0 20%,3% 8%);
@@ -216,18 +217,18 @@ button,input,textarea{font:inherit; color:inherit}
 .tape-ink{background:repeating-linear-gradient(45deg,#2A3038 0 8px,#525C68 8px 16px)}
 .cover-card .tape{top:-15px; left:50%; width:112px; height:30px; transform:translateX(-50%) rotate(-3deg)}
 .hero-sticker{position:absolute; z-index:5; pointer-events:none; filter:drop-shadow(0 5px 5px rgba(30,36,43,.28))}
-.hs-1{width:128px; right:-16px; top:-8px; transform:rotate(8deg)}
-.hs-2{width:118px; left:-44px; bottom:-24px; transform:rotate(-8deg)}
+.hs-1{width:27%; right:-10%; top:3%; transform:rotate(8deg)}
+.hs-2{width:24%; left:-13%; bottom:1%; transform:rotate(-8deg)}
 .hero-stamp{
-  position:absolute; z-index:6; right:-20px; bottom:-20px; width:94px; height:94px; border-radius:50%;
+  position:absolute; z-index:6; right:-10%; bottom:-6%; width:84px; height:84px; border-radius:50%;
   border:2px dashed var(--ink); background:var(--cream); display:flex; flex-direction:column; align-items:center; justify-content:center;
   transform:rotate(9deg); box-shadow:3px 3px 0 var(--ink); text-align:center; line-height:1;
 }
-.hero-stamp strong{font-family:var(--font-display); font-weight:900; font-size:25px; letter-spacing:-.02em}
+.hero-stamp strong{font-family:var(--font-display); font-weight:900; font-size:23px; letter-spacing:-.02em}
 .hero-stamp-top{font-size:8px; letter-spacing:.16em; color:var(--coral); margin-bottom:2px}
 .hero-stamp-bot{font-size:7px; letter-spacing:.1em; margin-top:3px; color:var(--ink-2)}
-.hero-star{position:absolute; z-index:5; width:46px; left:-14px; top:26px; color:var(--yellow); transform:rotate(-14deg)}
-.hero-heart{position:absolute; z-index:5; width:38px; right:42px; bottom:20px; color:var(--coral); transform:rotate(10deg)}
+.hero-star{position:absolute; z-index:5; width:40px; height:40px; left:-42px; top:20%; color:var(--yellow); transform:rotate(-14deg)}
+.hero-heart{position:absolute; z-index:5; width:34px; height:34px; right:-40px; top:52%; bottom:auto; color:var(--coral); transform:rotate(10deg)}
 .hero-scroll{
   position:absolute; left:50%; bottom:16px; transform:translateX(-50%); z-index:4;
   display:flex; align-items:center; gap:6px; font-size:9.5px; letter-spacing:.22em; color:var(--ink); text-decoration:none;
@@ -697,19 +698,20 @@ button,input,textarea{font:inherit; color:inherit}
   .hero-title{order:2; margin:2px 0 4px; font-size:clamp(44px, 13vw, 58px); line-height:.9; white-space:nowrap}
   .ht-danbi{text-shadow:3px 3px 0 var(--ink)}
   .hero-visual{order:3; width:100%; padding:2px 0 0; min-height:0}
-  .hero-blob{width:238px; height:238px; box-shadow:8px 9px 0 rgba(30,36,43,.85); transform:translate(-46%,-52%) rotate(-8deg)}
-  .cover-card{width:min(244px, 70vw); padding:8px 8px 7px; box-shadow:6px 7px 0 var(--ink); transform:rotate(1.8deg)}
+  .cover-stage{width:min(70vw, 300px)}
+  .hero-blob{width:88%; height:88%; right:-14px; bottom:-11px; transform:rotate(-7deg)}
+  .cover-card{width:100%; padding:11px 11px 9px; box-shadow:6px 7px 0 var(--ink); transform:rotate(1.8deg)}
   .cover-cap{display:none}
-  .cover-card .tape{top:-10px; width:80px; height:21px}
-  .hero-sticker.hs-1{width:80px; right:2px; top:-2px}
-  .hero-sticker.hs-2{width:74px; left:2px; bottom:0}
-  .hero-stamp{width:62px; height:62px; right:0; bottom:-4px}
-  .hero-stamp strong{font-size:16px}
+  .cover-card .tape{top:-11px; width:88px; height:22px}
+  .hero-sticker.hs-1{width:27%; right:-11%; top:3%}
+  .hero-sticker.hs-2{width:24%; left:-13%; bottom:1%}
+  .hero-stamp{width:clamp(56px, 17.5vw, 68px); height:clamp(56px, 17.5vw, 68px); right:-10%; bottom:-7%; box-shadow:2px 2px 0 var(--ink)}
+  .hero-stamp strong{font-size:clamp(14px, 4.4vw, 18px)}
   .hero-stamp-top{font-size:6.5px}
   .hero-stamp-bot{font-size:5.5px}
-  .hero-star{width:30px; left:4px; top:12px}
-  .hero-heart{width:26px; right:8px; bottom:6px}
-  .hero-ko{order:4; margin:20px 0 0; font-size:21px; line-height:1.7}
+  .hero-star{width:clamp(26px, 8.5vw, 34px); height:clamp(26px, 8.5vw, 34px); left:-11%; top:24%}
+  .hero-heart{width:clamp(24px, 7.5vw, 30px); height:clamp(24px, 7.5vw, 30px); right:-11%; top:54%}
+  .hero-ko{order:4; margin:24px 0 0; font-size:clamp(26px, 7.4vw, 32px); line-height:1.5; word-spacing:0}
   .hero-desc{order:5; display:none}
   .hero-cta{order:6; margin-top:20px; justify-content:center; gap:9px; width:100%}
   .hero-cta .btn{padding:12px 16px; font-size:13px}
@@ -907,10 +909,9 @@ body.is-admin .diary-mood{margin-right:72px}
 /* ---------- hero v2 (하늘색 표지를 세로로 시원하게 — 여백·줄간격 넉넉히) ---------- */
 .hero-inner{min-height:0; padding:36px 0 58px}
 .hero-visual{min-height:344px}
-.hero-blob{width:352px; height:352px}
-.cover-card{width:min(296px, 100%)}
+.cover-stage{width:min(300px, 100%)}
 .hero-title{font-size:clamp(54px, 6.5vw, 86px); margin:18px 0 16px}
-.hero-ko{font-size:clamp(22px, 2.2vw, 28px); line-height:1.72; letter-spacing:.02em; word-spacing:.08em}
+.hero-ko{font-size:clamp(26px, 2.4vw, 32px); line-height:1.5; letter-spacing:.01em; word-spacing:0}
 .hero-desc{margin-bottom:24px}
 .hero-cta{gap:12px}
 .hero-cta .btn-lg{padding:14px 22px; font-size:14.5px}
@@ -1050,20 +1051,21 @@ body.is-admin .diary-mood{margin-right:72px}
   .view-diary .diary{padding-top:14px}
 
   .hero-inner{padding:22px 0 32px}
-  .hero-title{font-size:clamp(42px, 12.5vw, 56px); margin:0 0 8px}
-  .hero-visual{padding:8px 0 4px}
-  .hero-blob{width:198px; height:198px; box-shadow:7px 8px 0 rgba(30,36,43,.85); transform:translate(-44%,-52%) rotate(-8deg)}
-  .cover-card{width:min(190px, 54vw); padding:7px 7px 6px; box-shadow:5px 6px 0 var(--ink); transform:rotate(1.8deg)}
-  .cover-card .tape{top:-9px; width:70px; height:18px}
-  .hero-sticker.hs-1{width:62px; right:2px; top:-2px}
-  .hero-sticker.hs-2{width:58px; left:2px; bottom:0}
-  .hero-stamp{width:52px; height:52px; right:0; bottom:-4px; box-shadow:2px 2px 0 var(--ink)}
-  .hero-stamp strong{font-size:13px}
-  .hero-stamp-top{font-size:5.5px; margin-bottom:1px}
-  .hero-stamp-bot{display:none}
-  .hero-star{width:24px; left:4px; top:8px}
-  .hero-heart{width:22px; right:8px; bottom:4px}
-  .hero-ko{font-size:clamp(19px, 5.2vw, 21px); margin:20px 0 0; line-height:1.72; letter-spacing:.01em; word-spacing:.06em}
+  .hero-title{font-size:clamp(42px, 12.5vw, 56px); margin:0 0 2px}
+  .hero-visual{padding:2px 0 4px}
+  .cover-stage{width:min(70vw, 300px)}
+  .hero-blob{width:88%; height:88%; right:-14px; bottom:-11px; transform:rotate(-7deg)}
+  .cover-card{width:100%; padding:11px 11px 9px; box-shadow:6px 7px 0 var(--ink); transform:rotate(1.8deg)}
+  .cover-card .tape{top:-11px; width:88px; height:22px}
+  .hero-sticker.hs-1{width:27%; right:-11%; top:3%}
+  .hero-sticker.hs-2{width:24%; left:-13%; bottom:1%}
+  .hero-stamp{width:clamp(56px, 17.5vw, 68px); height:clamp(56px, 17.5vw, 68px); right:-10%; bottom:-7%; box-shadow:2px 2px 0 var(--ink)}
+  .hero-stamp strong{font-size:clamp(14px, 4.4vw, 18px)}
+  .hero-stamp-top{font-size:6.5px; margin-bottom:1px}
+  .hero-stamp-bot{font-size:5.5px}
+  .hero-star{width:clamp(26px, 8.5vw, 34px); height:clamp(26px, 8.5vw, 34px); left:-11%; top:24%}
+  .hero-heart{width:clamp(24px, 7.5vw, 30px); height:clamp(24px, 7.5vw, 30px); right:-11%; top:54%}
+  .hero-ko{font-size:clamp(26px, 7.4vw, 32px); margin:24px 0 0; line-height:1.5; letter-spacing:.01em; word-spacing:0}
   .hero-cta{margin-top:20px; gap:9px}
   .hero-cta .btn{padding:11px 13px; font-size:12.5px; box-shadow:3px 3px 0 var(--ink)}
   .hero-cta .btn-ink{box-shadow:3px 3px 0 var(--sky-deep)}
