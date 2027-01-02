@@ -4,7 +4,7 @@
  * - Everything else (Supabase API/Auth/Storage, any cross-origin request, non-GET, range requests)
  *   is never intercepted or cached — it goes straight to the network.
  */
-const CACHE = 'dear-danbi-shell-v4';
+const CACHE = 'dear-danbi-shell-v5';
 const OFFLINE_KEY = '/index.html';
 
 self.addEventListener('install', function () {

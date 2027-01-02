@@ -31,6 +31,17 @@
   var STICKER_MAX = 4;
   var TODO_MAX = 5;
 
+  /* ---------- 기본 매일 할일 4개 (v18) ----------
+     dear_danbi_status 2027-01-01 실제 저장 행의 할일 4개와 같은 문구·중요 표시를 쓴다.
+     저장된 할일이 없는 날(오늘 포함)에는 모두 미완료(done:false)로 기본 표시되고,
+     관리자가 체크·저장하는 순간 그 날짜의 새 행으로 저장된다. */
+  var DEFAULT_DAILY_TODOS = [
+    { id: 't1', text: '아침·저녁 밥 먹기', important: false },
+    { id: 't2', text: '실내 노즈워크 놀이', important: false },
+    { id: 't3', text: '저녁 빗질 & 발 닦기', important: true },
+    { id: 't4', text: '이빨닦기', important: false }
+  ];
+
   /* ---------- 기분 스티커 8종 (모달 선택지) ---------- */
   var MOODS = [
     { key: '04', label: '아이씬나' },
@@ -707,13 +718,31 @@
     return list.slice(0, 8);
   }
 
+  /* 기본 매일 할일 4개 복사본 — 항상 모두 미완료(done:false), important 표시는 그대로 */
+  function defaultDailyTodos() {
+    return DEFAULT_DAILY_TODOS.map(function (t) {
+      return { id: t.id, text: t.text, done: false, important: !!t.important };
+    });
+  }
+
+  /* 오늘(KST) 보드인 ‘오늘 단비는’에 보여 줄 할일 (v18)
+     - 오늘 행에 저장된 할일이 있으면 그것을 그대로 (사용자가 더한 일정 포함)
+     - 오늘 행이 없거나 할일이 비어 있으면 기본 매일 할일 4개(모두 미완료) */
+  function todayDisplayTodos() {
+    var today = kstTodayStr();
+    var saved = normalizeTodos(statusRows[today] && statusRows[today].todos);
+    if (saved.length) return saved;
+    return defaultDailyTodos();
+  }
+
   /* ---------- 노란 띠지 (표지 아래) — 오늘 꼭 해야 되는 일 게시 ----------
      형식: DEAR DANBI ✦ 디어단비 ✦ {important && !done 인 할일들...}
      구분 기호는 원래 디어단비 띠지의 코랄(#FF6B5E) 4각 다이아몬드를 인라인 SVG로 그려
      기기별 이모지 글꼴 차이 없이 어느 화면에서나 같은 모양으로 보이게 함.
      두 겹(group 2개)으로 붙여 translateX(-50%) 무한 루프 → 끊김·툄 없음 */
   function marqueeTokens() {
-    var todos = normalizeTodos(todayRow && todayRow.todos);
+    /* ‘오늘 단비는’에 지금 보이는 활성 할일(저장된 오늘 할일, 없으면 기본 4개)에서 고른다 */
+    var todos = todayLoaded ? todayDisplayTodos() : normalizeTodos(todayRow && todayRow.todos);
     var important = todos.filter(function (t) { return t.important && !t.done; })
       .map(function (t) { return t.text; });
     return ['DEAR DANBI', '디어단비'].concat(important);
@@ -871,15 +900,33 @@
     return (idata && idata[0]) || payload;
   }
 
+  /* 오늘 상태 라벨(기분·컨디션·식욕·산책)의 출처 (v18)
+     - 오늘 행에 라벨이 하나라도 있으면 오늘 행
+     - 오늘 행이 없거나 라벨이 비어 있으면 오늘 이전 행 중 라벨이 있는 가장 최근 행을 빌려오고
+       화면에 ‘최근 기록 YYYY.MM.DD’ 로 어느 날 기록인지 밝힌다 */
+  function todayLabelsState() {
+    var today = kstTodayStr();
+    var own = statusRows[today];
+    var hasLabel = function (r) {
+      return !!r && STATUS_FIELDS.some(function (f) { return String(r[f.key] || '').trim(); });
+    };
+    if (hasLabel(own)) return { row: own, fallbackDate: '' };
+    var latestDate = '';
+    Object.keys(statusRows).forEach(function (d) {
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(d) || d >= today) return;
+      if (hasLabel(statusRows[d]) && d > latestDate) latestDate = d;
+    });
+    if (latestDate) return { row: statusRows[latestDate], fallbackDate: latestDate };
+    return { row: own || {}, fallbackDate: '' };
+  }
+
   function renderToday() {
     if (!todayBodyEl) return;
     var today = kstTodayStr();
     if (todayDateText) todayDateText.textContent = dateBadgeText(today);
     renderTodayProfile();
     renderMarquee();
-    var row = todayRow;
     var admin = isAdmin();
-    var fallback = !!(row && row.status_date && row.status_date !== today);
 
     if (todayEditBtn) todayEditBtn.hidden = !(todayLoaded && admin);
 
@@ -888,7 +935,10 @@
       return;
     }
 
-    var todos = normalizeTodos(row && row.todos);
+    var labels = todayLabelsState();
+    var row = labels.row;
+    var fallbackDate = labels.fallbackDate;
+    var todos = todayDisplayTodos();
     var doneCount = todos.filter(function (t) { return t.done; }).length;
     var starSvg = '<svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-star"/></svg>';
     var todoHtml = todos.length ? todos.map(function (t, i) {
@@ -928,7 +978,7 @@
       '<section class="today-moods" aria-labelledby="todayMoodsTitle">' +
         '<div class="today-sub-head">' +
           '<h4 class="today-sub-title" id="todayMoodsTitle"><span aria-hidden="true">🐾</span> 오늘 상태</h4>' +
-          (fallback ? '<span class="today-todo-count mono">최근 기록 ' + formatDate(row.status_date) + '</span>' : '') +
+          (fallbackDate ? '<span class="today-todo-count mono">최근 기록 ' + formatDate(fallbackDate) + '</span>' : '') +
         '</div>' +
         '<div class="today-status-grid">' + statusHtml + '</div>' +
       '</section>';
@@ -954,20 +1004,6 @@
     }
   }
 
-  function buildStatusPayload(todos) {
-    var src = todayRow || {};
-    return {
-      status_date: kstTodayStr(),
-      intro: String(src.intro || ''),
-      mood_label: String(src.mood_label || ''),
-      condition_label: String(src.condition_label || ''),
-      appetite_label: String(src.appetite_label || ''),
-      walk_label: String(src.walk_label || ''),
-      todos: todos,
-      updated_at: new Date().toISOString()
-    };
-  }
-
   function handleTodayExpired() {
     clearAuthSession();
     updateAdminUI();
@@ -981,27 +1017,34 @@
     if (!isAdmin()) return;
     var isStar = !!starBtn;
     var idx = Number((boxBtn || starBtn).getAttribute(isStar ? 'data-todo-imp' : 'data-todo-i'));
-    var prevRow = todayRow;
-    var todos = normalizeTodos(prevRow && prevRow.todos);
+    var today = kstTodayStr();
+    var prevTodayRow = statusRows[today] ? Object.assign({}, statusRows[today], { todos: normalizeTodos(statusRows[today].todos) }) : null;
+    /* 오늘 저장된 할일이 없으면 화면의 4개는 기본 매일 할일이다.
+       그 목록을 그대로 오늘 행으로 저장(upsert)해서, 오늘 행이 없어도 체크가 남는다. */
+    var todos = todayDisplayTodos();
     if (!todos[idx]) return;
     if (isStar) todos[idx].important = !todos[idx].important;
     else todos[idx].done = !todos[idx].done;
     var session = await freshAdminSession();
     if (!session) return;
     todaySaving = true;
-    var today = kstTodayStr();
-    todayRow = Object.assign({}, prevRow || {}, {
+    /* 오늘 행이 없으면 intro·라벨은 빈 기본값, 오늘 행이 있으면 그 값을 그대로 둔다 */
+    var base = prevTodayRow || {};
+    var optimistic = {
       status_date: today,
-      intro: (prevRow && prevRow.intro) || '',
-      mood_label: (prevRow && prevRow.mood_label) || '',
-      condition_label: (prevRow && prevRow.condition_label) || '',
-      appetite_label: (prevRow && prevRow.appetite_label) || '',
-      walk_label: (prevRow && prevRow.walk_label) || '',
-      todos: todos
-    });
+      intro: String(base.intro || ''),
+      mood_label: String(base.mood_label || ''),
+      condition_label: String(base.condition_label || ''),
+      appetite_label: String(base.appetite_label || ''),
+      walk_label: String(base.walk_label || ''),
+      todos: todos,
+      updated_at: new Date().toISOString()
+    };
+    statusRows[today] = optimistic;
+    todayRow = pickTodayRow();
     renderToday();
     try {
-      var saved = await apiSaveStatus(buildStatusPayload(todos));
+      var saved = await apiSaveStatus(optimistic);
       todayRow = saved;
       setStatusRow(saved);
       todayLoaded = true;
@@ -1012,7 +1055,8 @@
       if (isStar) showToast(todos[idx].important ? '중요 할일로 표시했어요 ⭐' : '중요 표시를 풀었어요.');
       else showToast(todos[idx].done ? '할일 완료! 🐾' : '체크를 풀었어요.');
     } catch (e) {
-      todayRow = prevRow;
+      if (prevTodayRow) statusRows[today] = prevTodayRow; else delete statusRows[today];
+      todayRow = pickTodayRow();
       renderToday();
       if (e && (e.status === 401 || e.status === 403)) {
         handleTodayExpired();
@@ -1050,13 +1094,16 @@
   function openTodayModal() {
     if (!isAdmin()) { openAdminModal(); return; }
     todayEditReturnFocus = document.activeElement;
-    var row = todayRow || {};
-    todayFormDate.textContent = dateBadgeText(kstTodayStr());
+    var todayKey = kstTodayStr();
+    /* 오늘 자기 행의 라벨만 채운다. 오늘 행이 없으면 빈 칸으로 시작(어제 라벨을 베끼지 않음) */
+    var row = statusRows[todayKey] || {};
+    todayFormDate.textContent = dateBadgeText(todayKey);
     tMood.value = String(row.mood_label || '');
     tCondition.value = String(row.condition_label || '');
     tAppetite.value = String(row.appetite_label || '');
     tWalk.value = String(row.walk_label || '');
-    var todos = normalizeTodos(row.todos);
+    /* 오늘 저장된 할일이 없으면 기본 매일 할일 4개(모두 미완료)를 미리 채운다 */
+    var todos = todayDisplayTodos();
     if (!todos.length) todos = [{ id: '', text: '', done: false, important: false }];
     editTodos = todos.map(function (t) { return { id: t.id || '', text: t.text || '', done: !!t.done, important: !!t.important }; });
     renderTodoEditor();
@@ -1149,9 +1196,11 @@
     var session = await freshAdminSession();
     if (!session) return;
 
+    var todayKey = kstTodayStr();
+    var ownRow = statusRows[todayKey] || {};
     var payload = {
-      status_date: kstTodayStr(),
-      intro: (todayRow && typeof todayRow.intro === 'string') ? todayRow.intro : '',
+      status_date: todayKey,
+      intro: (typeof ownRow.intro === 'string') ? ownRow.intro : '',
       mood_label: mood.slice(0, 24),
       condition_label: cond.slice(0, 24),
       appetite_label: appetite.slice(0, 24),
@@ -1204,6 +1253,7 @@
   var schedModal = document.getElementById('schedModal');
   var schedDateInput = document.getElementById('schedDate');
   var schedEditorEl = document.getElementById('schedEditor');
+  var schedPrefillNote = schedEditorEl ? schedEditorEl.querySelector('[data-sched-prefill]') : null;
   var schedTodos = [];         // 일정 추가 모달에서 편집 중인 할일
   var schedDate = '';
   var schedSaving = false;
@@ -1220,10 +1270,15 @@
     return { id: t.id || '', text: t.text || '', done: !!t.done, important: !!t.important };
   }
   function blankTodo() { return { id: '', text: '', done: false, important: false }; }
+  /* 편집기 초기 목록 (v18)
+     - 저장된 행에 할일이 있으면 그 목록을 그대로
+     - 저장된 행이 아예 없는 날(새 날짜)은 기본 매일 할일 4개(모두 미완료)를 미리 채운다
+     - 저장된 행은 있는데 할일을 비워 둔 날은 빈 행 하나 (v17 그대로) */
   function bufferFromStatus(date) {
-    var list = normalizeTodos(statusRows[date] && statusRows[date].todos).map(cloneTodo);
-    if (!list.length) list.push(blankTodo());
-    return list;
+    var saved = normalizeTodos(statusRows[date] && statusRows[date].todos).map(cloneTodo);
+    if (saved.length) return saved;
+    if (!statusRows[date]) return defaultDailyTodos();
+    return [blankTodo()];
   }
   function reinitDayTodos() {
     dayTodos = dayModalDate ? bufferFromStatus(dayModalDate) : [];
@@ -1243,14 +1298,22 @@
     }).join('');
   }
 
-  function schedEditorInnerHTML() {
-    return '<div class="sched-rows" data-sched-rows></div>' +
+  var SCHED_PREFILL_NOTE = '기본 할일 4개를 미리 채워 두었어요. 그날 필요한 할일은 ＋로 더하거나 ×로 지운 뒤 저장하세요.';
+
+  function schedEditorInnerHTML(prefill) {
+    return '<p class="sched-prefill-note" data-sched-prefill' + (prefill ? '' : ' hidden') + '>' + SCHED_PREFILL_NOTE + '</p>' +
+      '<div class="sched-rows" data-sched-rows></div>' +
       '<button class="btn btn-line btn-sm todo-add-btn sched-add-btn" type="button" data-sched-add>＋ 할일 추가</button>' +
       '<p class="form-error sched-error" data-sched-error role="alert" hidden></p>' +
       '<div class="sched-save-row">' +
         '<span class="sched-hint mono">⭐ 중요 · 오늘 날짜면 노란 띠지에 올라가요</span>' +
         '<button class="btn btn-coral btn-sm sched-save-btn" type="button" data-sched-save>일정 저장</button>' +
       '</div>';
+  }
+
+  /* 일정 추가 모달의 기본 4개 안내 문구 표시/숨김 (저장된 행이 없는 날짜일 때만 보임) */
+  function syncSchedPrefillNote() {
+    if (schedPrefillNote) schedPrefillNote.hidden = !!statusRows[schedDate];
   }
 
   function renderSchedEditor(host, todos) {
@@ -1280,16 +1343,18 @@
     '</li>';
   }
 
-  function daySchedSectionHTML(todos, admin) {
-    var remaining = todos.filter(function (t) { return !t.done; }).length;
-    var countText = todos.length ? (todos.length + '개' + (remaining ? ' · ' + remaining + '개 남음' : ' · 모두 완료')) : '아직 없음';
+  function daySchedSectionHTML(todos, admin, opts) {
+    /* countTodos: 화면에 보이는 편집 목록 기준(새 날짜의 기본 4개)으로 개수 뱃지를 셀 때 쓴다 */
+    var countSrc = (opts && opts.countTodos) || todos;
+    var remaining = countSrc.filter(function (t) { return !t.done; }).length;
+    var countText = countSrc.length ? (countSrc.length + '개' + (remaining ? ' · ' + remaining + '개 남음' : ' · 모두 완료')) : '아직 없음';
     return '<section class="day-sched' + (admin ? ' is-editor' : ' is-readonly') + '" aria-label="일정과 할일">' +
       '<div class="day-sec-head">' +
         '<h3 class="day-sec-title"><span aria-hidden="true">📌</span> 일정 · 할일</h3>' +
         '<span class="day-sec-count mono">' + esc(countText) + '</span>' +
       '</div>' +
       (admin
-        ? '<div class="sched-editor" data-sched-editor="day">' + schedEditorInnerHTML() + '</div>'
+        ? '<div class="sched-editor" data-sched-editor="day">' + schedEditorInnerHTML(!!(opts && opts.prefill)) + '</div>'
         : '<ul class="day-sched-list">' + todos.map(daySchedItemHTML).join('') + '</ul>') +
     '</section>';
   }
@@ -1320,7 +1385,9 @@
 
     if (daySchedWrap) {
       if (admin) {
-        daySchedWrap.innerHTML = daySchedSectionHTML(savedTodos, true);
+        /* 저장된 행이 없는 날이면 편집기에 기본 4개가 미리 채워져 있다 → 안내 문구·개수도 그 목록 기준 */
+        var isNewDay = !statusRows[dayModalDate];
+        daySchedWrap.innerHTML = daySchedSectionHTML(savedTodos, true, { prefill: isNewDay, countTodos: isNewDay ? dayTodos : null });
         renderSchedEditor(daySchedWrap.querySelector('[data-sched-editor]'), dayTodos);
       } else if (savedTodos.length) {
         daySchedWrap.innerHTML = daySchedSectionHTML(savedTodos, false);
@@ -1496,6 +1563,7 @@
     schedDateInput.value = schedDate;
     schedTodos = bufferFromStatus(schedDate);
     renderSchedEditor(schedEditorEl, schedTodos);
+    syncSchedPrefillNote();
     schedError(schedEditorEl, '');
     schedModal.hidden = false;
     schedModal.scrollTop = 0;
@@ -1525,6 +1593,7 @@
     schedDate = v;
     schedTodos = bufferFromStatus(schedDate);
     renderSchedEditor(schedEditorEl, schedTodos);
+    syncSchedPrefillNote();
     schedError(schedEditorEl, '');
   });
 

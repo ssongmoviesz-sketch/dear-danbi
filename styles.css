@@ -1708,6 +1708,8 @@ button.todo-star:focus-visible{outline:3px solid var(--sky-deep); outline-offset
 .sched-editor{display:block}
 .sched-rows{display:grid; grid-template-columns:minmax(0,1fr); gap:7px; margin-bottom:8px}
 .sched-empty{margin:0; padding:6px 4px; font-family:var(--font-hand); font-weight:700; font-size:16px; color:var(--muted)}
+/* v18) 저장된 행이 없는 날 — 기본 매일 할일 4개를 미리 채웠다는 안내 */
+.sched-prefill-note{margin:0 0 8px; padding:6px 9px; border:1.5px dashed #E2CBA0; border-radius:9px; background:#FFFDF2; font-family:var(--font-hand); font-weight:700; font-size:14.5px; line-height:1.3; color:#6C7A85; word-break:keep-all}
 .sched-error{margin:8px 0 0}
 .sched-save-row{display:flex; align-items:center; justify-content:space-between; gap:8px; margin-top:10px; flex-wrap:wrap}
 .sched-hint{font-size:8.5px; letter-spacing:.03em; color:var(--muted); line-height:1.4}
@@ -1734,4 +1736,5 @@ button.todo-star:focus-visible{outline:3px solid var(--sky-deep); outline-offset
   .day-sched-item{font-size:16px; gap:7px}
   .day-sched-item .todo-star{width:17px; height:17px}
   .sched-hint{font-size:8px}
+  .sched-prefill-note{font-size:12.5px; padding:5px 8px; line-height:1.28}
 }
