@@ -568,8 +568,8 @@
     },
     todo: {
       title: '단비 할일 <span class="hl">달력</span>',
-      sub: '미리 적어 둔 <b>할일과 일정</b>을 달력 한 칸에 담았어요. 노란 배지는 <b>남은/전체</b>, ⭐는 중요한 할일이에요. 날짜를 콕 누르면 그날의 할일이 열려요.',
-      foot: '‹ › 로 달을 넘기고, 날짜를 누르면 그날의 할일이 열려요 · 배지 = 남은/전체'
+      sub: '미리 적어 둔 <b>할일과 일정</b>을 달력 한 칸에 담았어요. 노란 배지는 <b>남은/전체</b>, ⭐는 중요한 할일이에요. <b>⭐ 중요 할일</b>은 칸 맨 위에 먼저 보여요. 날짜를 콕 누르면 그날의 할일이 열려요.',
+      foot: '‹ › 로 달을 넘기고, 날짜를 누르면 그날의 할일이 열려요 · 배지 = 남은/전체 · ⭐ 중요 할일 먼저'
     }
   };
 
@@ -628,11 +628,57 @@
       (hasImp ? '<span class="cal-sched-star" aria-hidden="true"><svg viewBox="0 0 24 24"><use href="#i-star"/></svg></span>' : '') +
     '</span>';
   }
-  /* 할일 달력 칸 미리보기: 아직 안 한 첫 할일 → 없으면 첫 할일 */
+  /* v20) 할일 달력 칸 미리보기 — ⭐ 중요 항목(important)이 언제나 맨 앞에
+     우선순위
+      ① 아직 안 한 important (최대 2줄까지 모두, 더 있으면 +N 칩)
+      ② 완료한 important (✓ + 연한 취소선, 최대 2줄, 더 있으면 +N 칩)
+      ③ important 항목이 하나도 없을 때만: 아직 안 한 첫 할일 → 없으면 첫 할일
+     반환: { tone: 'important' | 'important-done' | 'normal', lines: [{ text, state }], more: N } */
+  var CAL_TODO_MAX_LINES = 2;
   function calTodoPreview(todos) {
-    var open = todos.filter(function (t) { return !t.done; });
-    var pick = open.length ? open[0] : todos[0];
-    return pick ? pick.text : '';
+    var list = todos || [];
+    var impOpen = list.filter(function (t) { return t.important && !t.done; });
+    if (impOpen.length) {
+      return {
+        tone: 'important',
+        lines: impOpen.slice(0, CAL_TODO_MAX_LINES).map(function (t) { return { text: t.text, state: 'important' }; }),
+        more: Math.max(0, impOpen.length - CAL_TODO_MAX_LINES)
+      };
+    }
+    var impDone = list.filter(function (t) { return t.important && t.done; });
+    if (impDone.length) {
+      return {
+        tone: 'important-done',
+        lines: impDone.slice(0, CAL_TODO_MAX_LINES).map(function (t) { return { text: t.text, state: 'important-done' }; }),
+        more: Math.max(0, impDone.length - CAL_TODO_MAX_LINES)
+      };
+    }
+    var open = list.filter(function (t) { return !t.done; });
+    var pick = open.length ? open[0] : list[0];
+    return pick
+      ? { tone: 'normal', lines: [{ text: pick.text, state: pick.done ? 'done' : 'normal' }], more: 0 }
+      : { tone: 'normal', lines: [], more: 0 };
+  }
+  /* 화면 읽기용 한 줄 요약 (⭐ / ✓ 표시 포함) */
+  function calTodoPreviewText(pv) {
+    return pv.lines.map(function (ln) {
+      return (ln.state === 'important' ? '⭐ ' : ln.state === 'important-done' ? '✓ ' : '') + ln.text;
+    }).join(', ');
+  }
+  function calTodoPreviewHTML(pv) {
+    if (!pv || !pv.lines.length) return '';
+    var starSvg = '<svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-star"/></svg>';
+    var out = '<span class="cal-todo-list is-' + pv.tone + '">';
+    pv.lines.forEach(function (ln) {
+      out += '<span class="cal-todo-line is-' + ln.state + '">' +
+        (ln.state === 'important' ? '<span class="cal-todo-star" aria-hidden="true">' + starSvg + '</span>' : '') +
+        (ln.state === 'important-done' ? '<span class="cal-todo-check" aria-hidden="true">✓</span>' : '') +
+        '<span class="cal-todo-txt">' + esc(ln.text) + '</span>' +
+      '</span>';
+    });
+    if (pv.more > 0) out += '<span class="cal-todo-more" aria-hidden="true">+' + pv.more + '</span>';
+    out += '</span>';
+    return out;
   }
   function renderCalendar() {
     if (!calGrid) return;
@@ -662,12 +708,13 @@
       /* v19: 모드별로 한 종류만 그린다 — 일기 달력은 일기만, 할일 달력은 저장된 할일만 */
       var showDiary = !isTodo && list.length > 0;
       var showTodo = isTodo && todos.length > 0;
+      var pv = showTodo ? calTodoPreview(todos) : null;
       var cls = 'cal-cell' + (showDiary ? ' has-entry' : '') + (showTodo ? ' has-todo' : '') + (dateStr === today ? ' is-today' : '') + (dow === 0 ? ' is-sun' : '') + (dow === 6 ? ' is-sat' : '');
       var aria = formatDate(dateStr) + ' ' + weekdayOf(dateStr) + ' — ';
       if (isTodo) {
         if (todos.length) {
           aria += '할일 ' + todos.length + '개' + (remaining ? ' 중 ' + remaining + '개 남음' : ' 모두 완료') +
-            ' · ' + calTodoPreview(todos) + (todos.length > 1 ? ' 외 ' + (todos.length - 1) + '개' : '') +
+            ' · ' + calTodoPreviewText(pv) + (todos.length > pv.lines.length ? ' 외 ' + (todos.length - pv.lines.length) + '개' : '') +
             (hasImp ? ' · 중요한 할일 있음' : '');
         } else {
           aria += '할일 없음';
@@ -699,7 +746,7 @@
       }
       if (showTodo) {
         html += calSchedBadgeHTML(todos);
-        html += '<span class="cal-sched-ttl' + (remaining ? '' : ' is-all-done') + '">' + esc(calTodoPreview(todos)) + '</span>';
+        html += calTodoPreviewHTML(pv);
       }
       html += '</button>';
     }
