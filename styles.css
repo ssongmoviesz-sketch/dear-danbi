@@ -1655,12 +1655,12 @@ button.todo-star:focus-visible{outline:3px solid var(--sky-deep); outline-offset
    v17) 달력 일정 배지 · 그날 일정/할일 미리 설정 (dear_danbi_status)
    ===================================================================== */
 .cal-top{position:relative}
-.cal-sched-add{
+.cal-top-btn{
   position:absolute; right:0; top:50%; transform:translateY(-50%);
   padding:6px 12px; font-size:11px; line-height:1.2; white-space:nowrap;
   background:var(--yellow); box-shadow:2px 2px 0 var(--ink);
 }
-.cal-sched-add:hover{transform:translateY(-50%) translate(-1px,-1px)}
+.cal-top-btn:hover{transform:translateY(-50%) translate(-1px,-1px)}
 .cal-cell.has-todo:not(.has-entry){background:#FFF8DC; border:1.5px solid var(--ink); box-shadow:3px 3px 0 #F2C94C}
 .cal-sched{display:inline-flex; align-items:center; gap:3px; max-width:100%; min-width:0; align-self:flex-start}
 .cal-sched-pill{
@@ -1720,8 +1720,8 @@ button.todo-star:focus-visible{outline:3px solid var(--sky-deep); outline-offset
 
 @media (max-width: 760px){
   .cal-top{flex-wrap:wrap}
-  .cal-sched-add{position:static; transform:none; margin:2px auto 0; padding:5px 10px; font-size:10.5px; box-shadow:2px 2px 0 var(--ink)}
-  .cal-sched-add:hover{transform:none}
+  .cal-top-btn{position:static; transform:none; margin:2px auto 0; padding:5px 10px; font-size:10.5px; box-shadow:2px 2px 0 var(--ink)}
+  .cal-top-btn:hover{transform:none}
   .cal-cell.has-todo:not(.has-entry){box-shadow:2px 2px 0 #F2C94C}
   .cal-sched{gap:2px; justify-content:center}
   .cal-sched-pill{padding:0 3px; font-size:7.5px; line-height:1.5; gap:2px; box-shadow:1px 1px 0 var(--ink); border-width:1px}
@@ -1737,4 +1737,69 @@ button.todo-star:focus-visible{outline:3px solid var(--sky-deep); outline-offset
   .day-sched-item .todo-star{width:17px; height:17px}
   .sched-hint{font-size:8px}
   .sched-prefill-note{font-size:12.5px; padding:5px 8px; line-height:1.28}
+}
+
+/* =====================================================================
+   v19) 달력 모드 원터치 전환 — 📓 일기 달력 ↔ 📌 할일 달력
+   ===================================================================== */
+/* 상단 중앙 스위치 (잉크 테두리 + 노란 하이라이트 스티커 느낌) */
+.cal-switch-row{display:flex; justify-content:center; margin:0 0 14px; padding:0 10px}
+.cal-switch{
+  display:inline-flex; align-items:center; gap:4px; max-width:100%;
+  padding:4px; border:2px solid var(--ink); border-radius:999px;
+  background-color:var(--paper); background-image:url('assets/img/paper-grain.png'); background-repeat:repeat;
+  box-shadow:4px 4px 0 var(--ink);
+}
+.cal-switch-btn{
+  display:inline-flex; align-items:center; justify-content:center; gap:6px;
+  min-height:44px; padding:0 20px; border:2px solid transparent; border-radius:999px;
+  background:transparent; color:var(--muted);
+  font-family:var(--font-grotesk); font-weight:700; font-size:14px; line-height:1; letter-spacing:-.01em;
+  white-space:nowrap; cursor:pointer;
+  transition:background .15s, color .15s, border-color .15s, box-shadow .15s, transform .12s;
+  -webkit-tap-highlight-color:transparent;
+}
+.cal-switch-btn:hover{color:var(--ink); background:var(--sky-wash)}
+.cal-switch-btn:active{transform:scale(.97)}
+.cal-switch-btn.is-active{
+  background:#FFD34E; color:var(--ink); border-color:var(--ink);
+  box-shadow:2px 2px 0 var(--ink);
+}
+.cal-switch-btn:focus-visible{outline:2px solid var(--sky-deep-2); outline-offset:2px}
+.cal-switch-ico{font-size:15px; line-height:1}
+
+/* 할일 달력 칸 — 할일 배지·미리보기 글자만 (일기 썸네일·제목 없음) */
+.cal-grid.is-todo-mode .cal-sched-ttl{font-size:13.5px; line-height:1.14}
+.cal-sched-ttl.is-all-done{color:#7A8792}
+.cal-grid.is-todo-mode .cal-cell.has-todo{background:#FFF8DC}
+
+/* 그날 상세 모달 — 모드별 섹션 + 반대 달력으로 건너가는 한 줄 */
+.day-body{display:block}
+.day-diary-sec{display:block}
+.day-cross{margin:2px 14px 4px}
+.day-cross:empty{display:none}
+.day-cross-strip{
+  display:flex; align-items:center; justify-content:space-between; gap:8px 10px; flex-wrap:wrap;
+  padding:9px 12px; border:1.5px dashed #C9DCE8; border-radius:12px; background:#F4FAFD;
+}
+.day-cross-strip.is-todo{border-color:#E2CBA0; background:#FFF9E3}
+.day-cross-txt{font-family:var(--font-hand); font-weight:700; font-size:16.5px; line-height:1.2; color:var(--ink-2); word-break:keep-all}
+.day-cross-txt b{color:var(--ink); font-weight:700}
+.day-cross-btn{padding:8px 12px; font-size:11.5px; box-shadow:2px 2px 0 var(--ink); flex-shrink:0; white-space:nowrap}
+.day-cross-btn:hover{box-shadow:3px 3px 0 var(--ink)}
+
+@media (max-width: 760px){
+  .cal-switch-row{margin:4px 0 10px; padding:0 4px}
+  .cal-switch{padding:3px; gap:3px; box-shadow:3px 3px 0 var(--ink)}
+  .cal-switch-btn{min-height:44px; padding:0 15px; font-size:13px; gap:5px}
+  .cal-switch-ico{font-size:14px}
+  .cal-grid.is-todo-mode .cal-sched-ttl{font-size:9.5px; line-height:1.1}
+  .day-cross{margin:2px 10px 4px}
+  .day-cross-strip{padding:8px 10px; border-radius:11px}
+  .day-cross-txt{font-size:15px}
+  .day-cross-btn{padding:8px 11px; font-size:11px; min-height:44px; box-shadow:2px 2px 0 var(--ink)}
+}
+@media (max-width: 340px){
+  .cal-switch-btn{padding:0 10px; font-size:12px; gap:4px}
+  .cal-switch-ico{font-size:12.5px}
 }

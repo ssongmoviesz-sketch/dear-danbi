@@ -14,7 +14,7 @@
   <link rel="icon" type="image/png" sizes="64x64" href="assets/img/favicon.png">
   <link rel="icon" type="image/png" sizes="32x32" href="assets/img/favicon-32.png">
   <link rel="apple-touch-icon" sizes="180x180" href="assets/img/apple-touch-icon.png?v=2">
-  <link rel="stylesheet" href="styles.css?v=18">
+  <link rel="stylesheet" href="styles.css?v=19">
 </head>
 <body>
 
@@ -174,8 +174,16 @@
         <div>
           <h2 class="sec-title cal-title" id="calTitle">단비 일기 <span class="hl">달력</span></h2>
         </div>
-        <p class="sec-sub">매일 쓴 단비의 일기를 달력 한 칸에 <b>사진과 제목만</b> 작게 담았어요. 미리 적어 둔 할일도 <b>📌 일정 배지</b>로 함께 보여요. 날짜를 콕 누르면 그날의 일기와 일정이 펼쳐져요.</p>
+        <p class="sec-sub" id="calSub">매일 쓴 단비의 일기를 달력 한 칸에 <b>사진과 제목만</b> 작게 담았어요. 날짜를 콕 누르면 그날의 다꾸 일기가 펼쳐져요.</p>
       </header>
+
+      <!-- v19) 달력 원터치 전환 스위치: 📓 일기 달력 ↔ 📌 할일 달력 -->
+      <div class="cal-switch-row">
+        <div class="cal-switch" role="group" aria-label="달력 보기 전환">
+          <button class="cal-switch-btn is-active" type="button" id="calModeDiary" data-cal-mode="diary" aria-pressed="true"><span class="cal-switch-ico" aria-hidden="true">📓</span> 일기 달력</button>
+          <button class="cal-switch-btn" type="button" id="calModeTodo" data-cal-mode="todo" aria-pressed="false"><span class="cal-switch-ico" aria-hidden="true">📌</span> 할일 달력</button>
+        </div>
+      </div>
 
       <div class="cal-board">
         <div class="cal-top">
@@ -186,13 +194,14 @@
             </div>
             <button class="cal-arrow" type="button" id="calNext" aria-label="다음 달">›</button>
           </div>
-          <button class="btn btn-line btn-sm cal-sched-add admin-only" type="button" id="calSchedAddBtn" hidden>📌 일정 추가</button>
+          <button class="btn btn-line btn-sm cal-top-btn cal-sched-add admin-only" type="button" id="calSchedAddBtn" hidden>📌 일정 추가</button>
+          <button class="btn btn-line btn-sm cal-top-btn cal-diary-add admin-only" type="button" id="calDiaryAddBtn" data-open-modal hidden>+ 일기 쓰기</button>
         </div>
         <div class="cal-weekdays" aria-hidden="true">
           <span class="sun">일</span><span>월</span><span>화</span><span>수</span><span>목</span><span>금</span><span class="sat">토</span>
         </div>
         <div class="cal-grid" id="calGrid" aria-live="polite"></div>
-        <p class="cal-foot mono" id="calFoot">‹ › 로 달을 넘기고, 날짜를 누르면 그날의 일기와 일정이 열려요 · 매일 쓰기 OK</p>
+        <p class="cal-foot mono" id="calFoot">‹ › 로 달을 넘기고, 날짜를 누르면 그날의 일기가 열려요 · 매일 쓰기 OK</p>
       </div>
     </div>
   </section>
@@ -474,21 +483,28 @@
 
 <!-- ============ DAY DETAIL MODAL (달력 날짜 클릭) ============ -->
 <div class="modal-backdrop" id="dayModal" hidden>
-  <div class="modal modal-day" role="dialog" aria-modal="true" aria-labelledby="dayModalTitle">
+  <div class="modal modal-day is-diary-mode" role="dialog" aria-modal="true" aria-labelledby="dayModalTitle">
     <div class="modal-head">
       <div>
-        <p class="mono modal-overline">DAY DETAIL · 그날의 일기와 일정</p>
+        <p class="mono modal-overline" id="dayModalOverline">DAY DETAIL · 그날의 다꾸 일기</p>
         <h2 class="modal-title day-modal-title" id="dayModalTitle">2027.01.01 금요일</h2>
       </div>
       <button class="modal-close" type="button" aria-label="닫기" data-close-day>×</button>
     </div>
-    <!-- 미리 설정한 일정·할일 (관리자: 편집 / 비로그인: 읽기 전용) -->
-    <div class="day-sched-wrap" id="daySchedWrap"></div>
-    <div class="day-sec-head day-diary-head">
-      <h3 class="day-sec-title"><span aria-hidden="true">📓</span> 그날의 다꾸 일기</h3>
-      <span class="day-sec-count mono" id="dayDiaryCount"></span>
+    <div class="day-body" id="dayBody">
+      <!-- 📌 할일 달력에서 열었을 때만: 일정·할일 (관리자 편집 / 비로그인 읽기 전용) -->
+      <div class="day-sched-wrap" id="daySchedWrap"></div>
+      <!-- 📓 일기 달력에서 열었을 때만: 그날의 다꾸 일기 -->
+      <div class="day-diary-sec" id="dayDiarySec">
+        <div class="day-sec-head day-diary-head">
+          <h3 class="day-sec-title"><span aria-hidden="true">📓</span> 그날의 다꾸 일기</h3>
+          <span class="day-sec-count mono" id="dayDiaryCount"></span>
+        </div>
+        <div class="day-list" id="dayList"></div>
+      </div>
+      <!-- 반대 달력으로 건너가는 한 줄 링크 (v19) -->
+      <div class="day-cross" id="dayCross"></div>
     </div>
-    <div class="day-list" id="dayList"></div>
     <div class="day-actions">
       <button class="btn btn-coral admin-only" type="button" id="dayAddBtn" hidden>+ 이 날 일기도 쓰기</button>
       <button class="btn btn-line" type="button" data-close-day>닫기</button>
@@ -716,7 +732,7 @@
 <!-- toast -->
 <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
 
-<script src="app.js?v=18"></script>
+<script src="app.js?v=19"></script>
 <script>
 if ('serviceWorker' in navigator) {
   window.addEventListener('load', function () {

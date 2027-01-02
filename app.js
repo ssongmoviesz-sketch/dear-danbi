@@ -119,6 +119,7 @@
   var currentView = 'home';
   var calYear = 0, calMonth = 0; // 달력에 보고 있는 달 (0-11)
   var calRendered = false;
+  var calMode = 'diary';         // v19: 'diary' = 📓 일기 달력 · 'todo' = 📌 할일 달력
   var statusRows = {};           // status_date -> dear_danbi_status 행 (날짜별 일정·할일 포함)
   var statusLoaded = false;
 
@@ -546,12 +547,59 @@
     }
   }
 
-  /* ---------- calendar (홈: 단비 일기 달력) ---------- */
+  /* ---------- calendar (홈: 단비 일기 달력 ↔ 단비 할일 달력) ---------- */
   var calGrid = document.getElementById('calGrid');
   var calMonthEl = document.getElementById('calMonth');
   var calPrev = document.getElementById('calPrev');
   var calNext = document.getElementById('calNext');
   var calSchedAddBtn = document.getElementById('calSchedAddBtn');
+  var calDiaryAddBtn = document.getElementById('calDiaryAddBtn');
+  var calTitleEl = document.getElementById('calTitle');
+  var calSubEl = document.getElementById('calSub');
+  var calFootEl = document.getElementById('calFoot');
+  var calSwitchBtns = Array.prototype.slice.call(document.querySelectorAll('.cal-switch-btn'));
+
+  /* ---------- v19: 달력 모드 전환 (📓 일기 달력 ↔ 📌 할일 달력) ---------- */
+  var CAL_MODE_COPY = {
+    diary: {
+      title: '단비 일기 <span class="hl">달력</span>',
+      sub: '매일 쓴 단비의 일기를 달력 한 칸에 <b>사진과 제목만</b> 작게 담았어요. 날짜를 콕 누르면 그날의 다꾸 일기가 펼쳐져요.',
+      foot: '‹ › 로 달을 넘기고, 날짜를 누르면 그날의 일기가 열려요 · 매일 쓰기 OK'
+    },
+    todo: {
+      title: '단비 할일 <span class="hl">달력</span>',
+      sub: '미리 적어 둔 <b>할일과 일정</b>을 달력 한 칸에 담았어요. 노란 배지는 <b>남은/전체</b>, ⭐는 중요한 할일이에요. 날짜를 콕 누르면 그날의 할일이 열려요.',
+      foot: '‹ › 로 달을 넘기고, 날짜를 누르면 그날의 할일이 열려요 · 배지 = 남은/전체'
+    }
+  };
+
+  /* 달력 상단 단축 버튼은 지금 모드의 것만 보여 준다 (관리자 전용)
+     - 📓 일기 달력: + 일기 쓰기
+     - 📌 할일 달력: 📌 일정 추가 */
+  function syncCalModeUI() {
+    var admin = isAdmin();
+    if (calSchedAddBtn) calSchedAddBtn.hidden = !(admin && calMode === 'todo');
+    if (calDiaryAddBtn) calDiaryAddBtn.hidden = !(admin && calMode === 'diary');
+  }
+
+  /* 모드 전환은 네트워크 요청 없이 즉시 (같은 달 · 같은 선택 날짜 유지) */
+  function setCalendarMode(mode) {
+    var next = mode === 'todo' ? 'todo' : 'diary';
+    if (calMode === next && calGrid && calGrid.getAttribute('data-cal-mode') === next) return;
+    calMode = next;
+    calSwitchBtns.forEach(function (b) {
+      var on = b.getAttribute('data-cal-mode') === next;
+      b.classList.toggle('is-active', on);
+      b.setAttribute('aria-pressed', on ? 'true' : 'false');
+    });
+    if (calTitleEl) calTitleEl.innerHTML = CAL_MODE_COPY[next].title;
+    if (calSubEl) calSubEl.innerHTML = CAL_MODE_COPY[next].sub;
+    if (calFootEl) calFootEl.textContent = CAL_MODE_COPY[next].foot;
+    renderCalendar();
+  }
+  calSwitchBtns.forEach(function (b) {
+    b.addEventListener('click', function () { setCalendarMode(b.getAttribute('data-cal-mode')); });
+  });
 
   function entriesByDate() {
     var map = {};
@@ -575,14 +623,24 @@
     var hasImp = todos.some(function (t) { return t.important && !t.done; });
     return '<span class="cal-sched">' +
       '<span class="cal-sched-pill' + (remaining ? '' : ' is-all-done') + '">' +
-        '<span class="cal-sched-word">일정</span><b>' + remaining + '/' + todos.length + '</b>' +
+        '<span class="cal-sched-word">할일</span><b>' + remaining + '/' + todos.length + '</b>' +
       '</span>' +
       (hasImp ? '<span class="cal-sched-star" aria-hidden="true"><svg viewBox="0 0 24 24"><use href="#i-star"/></svg></span>' : '') +
     '</span>';
   }
+  /* 할일 달력 칸 미리보기: 아직 안 한 첫 할일 → 없으면 첫 할일 */
+  function calTodoPreview(todos) {
+    var open = todos.filter(function (t) { return !t.done; });
+    var pick = open.length ? open[0] : todos[0];
+    return pick ? pick.text : '';
+  }
   function renderCalendar() {
     if (!calGrid) return;
     calRendered = true;
+    var isTodo = calMode === 'todo';
+    calGrid.setAttribute('data-cal-mode', calMode);
+    calGrid.classList.toggle('is-todo-mode', isTodo);
+    calGrid.classList.toggle('is-diary-mode', !isTodo);
     var map = entriesByDate();
     var schedMap = todosByDate();
     var y = calYear, m = calMonth;
@@ -601,12 +659,25 @@
       var remaining = todos.filter(function (t) { return !t.done; }).length;
       var hasImp = todos.some(function (t) { return t.important && !t.done; });
       var dow = (startDow + d - 1) % 7;
-      var cls = 'cal-cell' + (list.length ? ' has-entry' : '') + (todos.length ? ' has-todo' : '') + (dateStr === today ? ' is-today' : '') + (dow === 0 ? ' is-sun' : '') + (dow === 6 ? ' is-sat' : '');
-      var aria = formatDate(dateStr) + ' ' + weekdayOf(dateStr) + ' — ' + (list.length ? shortTitle(list[0]) + (list.length > 1 ? ' 외 ' + (list.length - 1) + '편' : '') : '일기 없음');
-      if (todos.length) aria += ' · 일정 할일 ' + todos.length + '개' + (remaining ? ' 중 ' + remaining + '개 남음' : ' 모두 완료') + (hasImp ? ' · 중요한 할일 있음' : '');
+      /* v19: 모드별로 한 종류만 그린다 — 일기 달력은 일기만, 할일 달력은 저장된 할일만 */
+      var showDiary = !isTodo && list.length > 0;
+      var showTodo = isTodo && todos.length > 0;
+      var cls = 'cal-cell' + (showDiary ? ' has-entry' : '') + (showTodo ? ' has-todo' : '') + (dateStr === today ? ' is-today' : '') + (dow === 0 ? ' is-sun' : '') + (dow === 6 ? ' is-sat' : '');
+      var aria = formatDate(dateStr) + ' ' + weekdayOf(dateStr) + ' — ';
+      if (isTodo) {
+        if (todos.length) {
+          aria += '할일 ' + todos.length + '개' + (remaining ? ' 중 ' + remaining + '개 남음' : ' 모두 완료') +
+            ' · ' + calTodoPreview(todos) + (todos.length > 1 ? ' 외 ' + (todos.length - 1) + '개' : '') +
+            (hasImp ? ' · 중요한 할일 있음' : '');
+        } else {
+          aria += '할일 없음';
+        }
+      } else {
+        aria += list.length ? shortTitle(list[0]) + (list.length > 1 ? ' 외 ' + (list.length - 1) + '편' : '') : '일기 없음';
+      }
       html += '<button class="' + cls + '" type="button" data-date="' + dateStr + '" aria-label="' + esc(aria) + '">';
       html += '<span class="cal-num">' + d + '</span>';
-      if (list.length) {
+      if (showDiary) {
         var main = list[0];
         var thSrc = main.cutout || main.photo || null;
         var hasVideo = !!main.video;
@@ -626,13 +697,31 @@
                 '</span>';
         if (list.length > 1) html += '<span class="cal-more">+' + (list.length - 1) + '</span>';
       }
-      if (todos.length) {
+      if (showTodo) {
         html += calSchedBadgeHTML(todos);
-        if (!list.length) html += '<span class="cal-sched-ttl">' + esc(todos[0].text) + '</span>';
+        html += '<span class="cal-sched-ttl' + (remaining ? '' : ' is-all-done') + '">' + esc(calTodoPreview(todos)) + '</span>';
       }
       html += '</button>';
     }
     calGrid.innerHTML = html;
+    syncCalModeUI();
+  }
+
+  /* 날짜 칸 탭 — 지금 모드에 따라 다른 곳으로 (v19) */
+  function handleCalCellTap(date) {
+    var list = entries.filter(function (x) { return x.date === date; });
+    var todos = normalizeTodos(statusRows[date] && statusRows[date].todos);
+    var admin = isAdmin();
+    if (calMode === 'todo') {
+      /* 할일 달력: 관리자는 할일 편집기, 로그아웃은 저장된 할일이 있을 때만 읽기 전용 */
+      if (admin || todos.length) { openDayModal(date, 'todo'); return; }
+      showToast('이 날의 일정이 아직 없어요');
+      return;
+    }
+    /* 일기 달력: 일기가 있으면 일기 카드, 관리자는 빈 날짜에 바로 일기 쓰기 */
+    if (list.length) { openDayModal(date, 'diary'); return; }
+    if (admin) { openModal(null, date); return; }
+    showToast('이 날의 일기가 아직 없어요');
   }
 
   function jumpCalendarToDate(dateStr) {
@@ -654,11 +743,7 @@
   if (calGrid) calGrid.addEventListener('click', function (ev) {
     var cell = ev.target.closest('.cal-cell');
     if (!cell || cell.classList.contains('is-blank')) return;
-    var date = cell.getAttribute('data-date');
-    var list = entries.filter(function (x) { return x.date === date; });
-    var todos = normalizeTodos(statusRows[date] && statusRows[date].todos);
-    if (list.length || todos.length || isAdmin()) { openDayModal(date); return; }
-    showToast(formatDate(date) + ' 일기나 예정된 할일이 아직 없어요.');
+    handleCalCellTap(cell.getAttribute('data-date'));
   });
 
   /* ---------- today board (홈: 오늘 단비는 — 단비 프로필 · 할일 · 상태) ---------- */
@@ -1240,13 +1325,18 @@
     }
   });
 
-  /* ---------- day detail modal (달력 날짜 클릭) — 그날의 일기 + 일정·할일 ---------- */
+  /* ---------- day detail modal (달력 날짜 클릭) — v19: 연 달력 모드에 따라 일기만 / 할일만 ---------- */
   var dayModal = document.getElementById('dayModal');
   var dayModalTitle = document.getElementById('dayModalTitle');
+  var dayModalOverline = document.getElementById('dayModalOverline');
+  var dayBody = document.getElementById('dayBody');
+  var dayDiarySec = document.getElementById('dayDiarySec');
+  var dayCross = document.getElementById('dayCross');
   var dayListEl = document.getElementById('dayList');
   var dayAddBtn = document.getElementById('dayAddBtn');
   var daySchedWrap = document.getElementById('daySchedWrap');
   var dayDiaryCount = document.getElementById('dayDiaryCount');
+  var dayModalMode = 'diary';  // v19: 어느 달력에서 열었는지 ('diary' | 'todo')
   var dayTodos = [];           // 그날 상세 모달에서 편집 중인 할일 (관리자)
   var daySaving = false;
   var dayEditReturnFocus = null;
@@ -1359,8 +1449,9 @@
     '</section>';
   }
 
-  function openDayModal(date) {
+  function openDayModal(date, mode) {
     dayModalDate = date;
+    dayModalMode = mode === 'todo' ? 'todo' : 'diary';
     dayEditReturnFocus = document.activeElement;
     if (isAdmin()) reinitDayTodos(); else dayTodos = [];
     renderDayModal();
@@ -1376,15 +1467,43 @@
     if (dayEditReturnFocus && dayEditReturnFocus.focus) dayEditReturnFocus.focus();
     dayEditReturnFocus = null;
   }
+  /* 반대 달력으로 건너가는 한 줄 링크 (일기 모드 → 할일 한 줄 · 할일 모드 → 일기 한 줄) */
+  function dayCrossStripHTML(mode, list, todos) {
+    if (mode === 'todo') {
+      if (!list.length) return '';
+      return '<div class="day-cross-strip is-diary">' +
+        '<span class="day-cross-txt"><span aria-hidden="true">📓</span> 이 날의 일기 <b>' + list.length + '편</b>이 있어요</span>' +
+        '<button class="btn btn-line btn-sm day-cross-btn" type="button" data-cross-mode="diary">일기 달력에서 보기 <span aria-hidden="true">→</span></button>' +
+      '</div>';
+    }
+    if (!todos.length) return '';
+    var remaining = todos.filter(function (t) { return !t.done; }).length;
+    return '<div class="day-cross-strip is-todo">' +
+      '<span class="day-cross-txt"><span aria-hidden="true">📌</span> 이 날의 할일 <b>' + todos.length + '개</b> · ' + (remaining ? remaining + '개 남음' : '모두 완료') + '</span>' +
+      '<button class="btn btn-line btn-sm day-cross-btn" type="button" data-cross-mode="todo">할일 달력에서 보기 <span aria-hidden="true">→</span></button>' +
+    '</div>';
+  }
   function renderDayModal() {
     if (!dayModalDate) return;
+    var isTodoMode = dayModalMode === 'todo';
     dayModalTitle.textContent = formatDate(dayModalDate) + ' ' + weekdayOf(dayModalDate);
     var list = entries.filter(function (x) { return x.date === dayModalDate; });
     var admin = isAdmin();
     var savedTodos = normalizeTodos(statusRows[dayModalDate] && statusRows[dayModalDate].todos);
+    if (dayModal) {
+      var dayCardEl = dayModal.querySelector('.modal-day');
+      if (dayCardEl) {
+        dayCardEl.classList.toggle('is-todo-mode', isTodoMode);
+        dayCardEl.classList.toggle('is-diary-mode', !isTodoMode);
+      }
+    }
+    if (dayModalOverline) dayModalOverline.textContent = isTodoMode ? 'DAY DETAIL · 그날의 할일과 일정' : 'DAY DETAIL · 그날의 다꾸 일기';
 
+    /* 1) 일정·할일 — 📌 할일 달력에서 열었을 때만 (일기 달력 모드는 일기에 집중) */
     if (daySchedWrap) {
-      if (admin) {
+      if (!isTodoMode) {
+        daySchedWrap.innerHTML = '';
+      } else if (admin) {
         /* 저장된 행이 없는 날이면 편집기에 기본 4개가 미리 채워져 있다 → 안내 문구·개수도 그 목록 기준 */
         var isNewDay = !statusRows[dayModalDate];
         daySchedWrap.innerHTML = daySchedSectionHTML(savedTodos, true, { prefill: isNewDay, countTodos: isNewDay ? dayTodos : null });
@@ -1396,15 +1515,35 @@
       }
     }
 
-    if (list.length) {
-      dayListEl.innerHTML = list.map(cardHTML).join('');
-    } else {
-      dayListEl.innerHTML = '<div class="diary-empty day-empty">이 날의 일기가 아직 없어요.<small>' +
-        (admin ? '아래 ‘+ 이 날 일기도 쓰기’로 이 날짜의 일기를 쓸 수 있어요.' : '관리자로 로그인하면 이 날짜로 일기를 쓸 수 있어요.') +
-      '</small></div>';
+    /* 2) 다꾸 일기 — 📓 일기 달력에서 열었을 때만 (할일 달력 모드는 할일에 집중) */
+    if (dayDiarySec) {
+      if (isTodoMode) {
+        dayDiarySec.hidden = true;
+        dayListEl.innerHTML = '';
+        if (dayDiaryCount) dayDiaryCount.textContent = '';
+      } else {
+        dayDiarySec.hidden = false;
+        if (list.length) {
+          dayListEl.innerHTML = list.map(cardHTML).join('');
+        } else {
+          dayListEl.innerHTML = '<div class="diary-empty day-empty">이 날의 일기가 아직 없어요.<small>' +
+            (admin ? '아래 ‘+ 이 날 일기도 쓰기’로 이 날짜의 일기를 쓸 수 있어요.' : '관리자로 로그인하면 이 날짜로 일기를 쓸 수 있어요.') +
+          '</small></div>';
+        }
+        if (dayDiaryCount) dayDiaryCount.textContent = list.length ? list.length + '편' : '';
+      }
     }
-    if (dayDiaryCount) dayDiaryCount.textContent = list.length ? list.length + '편' : '';
-    dayAddBtn.hidden = !admin;
+
+    /* 3) 반대 달력으로 건너가는 한 줄 */
+    if (dayCross) dayCross.innerHTML = dayCrossStripHTML(dayModalMode, list, savedTodos);
+
+    /* 지금 모드의 섹션이 항상 먼저 온다 */
+    if (dayBody) {
+      var firstEl = isTodoMode ? daySchedWrap : dayDiarySec;
+      if (firstEl && dayBody.firstElementChild !== firstEl) dayBody.insertBefore(firstEl, dayBody.firstElementChild);
+    }
+
+    dayAddBtn.hidden = !(admin && !isTodoMode);
   }
   Array.prototype.forEach.call(document.querySelectorAll('[data-close-day]'), function (b) {
     b.addEventListener('click', closeDayModal);
@@ -1419,6 +1558,18 @@
     formCancelDay = d;
     closeDayModal();
     openModal(null, d);
+  });
+  /* v19: 모달 안 한 줄 링크로 반대 달력 보기로 전환 (같은 날짜 유지) */
+  if (dayCross) dayCross.addEventListener('click', function (ev) {
+    var b = ev.target.closest('[data-cross-mode]');
+    if (!b || !dayModalDate) return;
+    var d = dayModalDate;
+    var nextMode = b.getAttribute('data-cross-mode') === 'todo' ? 'todo' : 'diary';
+    dayEditReturnFocus = null;
+    closeDayModal();
+    setCalendarMode(nextMode);
+    jumpCalendarToDate(d);
+    openDayModal(d, nextMode);
   });
 
   /* ---------- 일정 편집기 동작 (그날 상세 모달 + 일정 추가 모달 공용) ---------- */
@@ -1905,7 +2056,7 @@
     var backDate = formCancelDay;
     formReturnDate = null;
     formCancelDay = null;
-    if (backDate) { openDayModal(backDate); return; }
+    if (backDate) { openDayModal(backDate, 'diary'); return; }
     syncBodyScrollLock();
     if (lastFocus && lastFocus.focus) lastFocus.focus();
   }
@@ -2405,8 +2556,9 @@
       closeModal({ skipReturn: true });
       if (returnDate) {
         jumpCalendarToDate(returnDate);
-        openDayModal(returnDate);
+        openDayModal(returnDate, 'diary');
       } else if (currentView === 'home') {
+        if (calMode !== 'diary') setCalendarMode('diary');   // v19: 방금 쓴 일기가 보이도록 일기 달력으로
         jumpCalendarToDate(dateVal);
         showToast('달력에 일기를 붙였어요! 날짜를 누르면 다시 볼 수 있어요.');
       } else if (!wasEditing) {
@@ -2534,6 +2686,7 @@
     Array.prototype.forEach.call(document.querySelectorAll('.admin-only'), function (el) {
       el.hidden = !loggedIn;
     });
+    syncCalModeUI();   // v19: 달력 상단 단축 버튼(+ 일기 쓰기 / 📌 일정 추가)은 지금 모드의 것만
     adminBtn.textContent = loggedIn ? '로그아웃' : '관리자';
     adminBtn.setAttribute('aria-label', loggedIn ? '관리자 로그아웃' : '관리자 로그인');
     if (!loggedIn && schedModal && !schedModal.hidden) closeSchedModal(true);
@@ -2604,7 +2757,7 @@
   routeFromLocation();
   updateAdminUI();
   renderDiary();
-  renderCalendar();
+  setCalendarMode('diary');   // v19: 기본은 📓 일기 달력
   renderToday();
   reloadToday();
   filterBtns.forEach(function (b) {
