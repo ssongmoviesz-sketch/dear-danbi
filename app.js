@@ -108,6 +108,8 @@
   var currentView = 'home';
   var calYear = 0, calMonth = 0; // 달력에 보고 있는 달 (0-11)
   var calRendered = false;
+  var statusRows = {};           // status_date -> dear_danbi_status 행 (날짜별 일정·할일 포함)
+  var statusLoaded = false;
 
   /* ---------- Supabase Auth (관리자 전용) ---------- */
   function loadAuthSession() {
@@ -538,6 +540,7 @@
   var calMonthEl = document.getElementById('calMonth');
   var calPrev = document.getElementById('calPrev');
   var calNext = document.getElementById('calNext');
+  var calSchedAddBtn = document.getElementById('calSchedAddBtn');
 
   function entriesByDate() {
     var map = {};
@@ -548,25 +551,48 @@
     });
     return map;
   }
+  function todosByDate() {
+    var map = {};
+    Object.keys(statusRows).forEach(function (d) {
+      var list = normalizeTodos(statusRows[d] && statusRows[d].todos);
+      if (list.length) map[d] = list;
+    });
+    return map;
+  }
+  function calSchedBadgeHTML(todos) {
+    var remaining = todos.filter(function (t) { return !t.done; }).length;
+    var hasImp = todos.some(function (t) { return t.important && !t.done; });
+    return '<span class="cal-sched">' +
+      '<span class="cal-sched-pill' + (remaining ? '' : ' is-all-done') + '">' +
+        '<span class="cal-sched-word">일정</span><b>' + remaining + '/' + todos.length + '</b>' +
+      '</span>' +
+      (hasImp ? '<span class="cal-sched-star" aria-hidden="true"><svg viewBox="0 0 24 24"><use href="#i-star"/></svg></span>' : '') +
+    '</span>';
+  }
   function renderCalendar() {
     if (!calGrid) return;
     calRendered = true;
     var map = entriesByDate();
+    var schedMap = todosByDate();
     var y = calYear, m = calMonth;
     calMonthEl.textContent = y + '.' + pad2(m + 1);
     var first = new Date(y, m, 1);
     var daysInMonth = new Date(y, m + 1, 0).getDate();
     var startDow = first.getDay();
 
-    var today = todayStr();
+    var today = kstTodayStr();
     var html = '';
     for (var i = 0; i < startDow; i++) html += '<span class="cal-cell is-blank" aria-hidden="true"></span>';
     for (var d = 1; d <= daysInMonth; d++) {
       var dateStr = y + '-' + pad2(m + 1) + '-' + pad2(d);
       var list = map[dateStr] || [];
+      var todos = schedMap[dateStr] || [];
+      var remaining = todos.filter(function (t) { return !t.done; }).length;
+      var hasImp = todos.some(function (t) { return t.important && !t.done; });
       var dow = (startDow + d - 1) % 7;
-      var cls = 'cal-cell' + (list.length ? ' has-entry' : '') + (dateStr === today ? ' is-today' : '') + (dow === 0 ? ' is-sun' : '') + (dow === 6 ? ' is-sat' : '');
+      var cls = 'cal-cell' + (list.length ? ' has-entry' : '') + (todos.length ? ' has-todo' : '') + (dateStr === today ? ' is-today' : '') + (dow === 0 ? ' is-sun' : '') + (dow === 6 ? ' is-sat' : '');
       var aria = formatDate(dateStr) + ' ' + weekdayOf(dateStr) + ' — ' + (list.length ? shortTitle(list[0]) + (list.length > 1 ? ' 외 ' + (list.length - 1) + '편' : '') : '일기 없음');
+      if (todos.length) aria += ' · 일정 할일 ' + todos.length + '개' + (remaining ? ' 중 ' + remaining + '개 남음' : ' 모두 완료') + (hasImp ? ' · 중요한 할일 있음' : '');
       html += '<button class="' + cls + '" type="button" data-date="' + dateStr + '" aria-label="' + esc(aria) + '">';
       html += '<span class="cal-num">' + d + '</span>';
       if (list.length) {
@@ -588,6 +614,10 @@
                   '<span class="cal-ttl">' + esc(shortTitle(main)) + '</span>' +
                 '</span>';
         if (list.length > 1) html += '<span class="cal-more">+' + (list.length - 1) + '</span>';
+      }
+      if (todos.length) {
+        html += calSchedBadgeHTML(todos);
+        if (!list.length) html += '<span class="cal-sched-ttl">' + esc(todos[0].text) + '</span>';
       }
       html += '</button>';
     }
@@ -615,14 +645,9 @@
     if (!cell || cell.classList.contains('is-blank')) return;
     var date = cell.getAttribute('data-date');
     var list = entries.filter(function (x) { return x.date === date; });
-    if (list.length) { openDayModal(date); return; }
-    if (isAdmin()) {
-      formReturnDate = date;
-      formCancelDay = null;
-      openModal(null, date);
-    } else {
-      showToast(formatDate(date) + ' 일기는 아직 없어요.');
-    }
+    var todos = normalizeTodos(statusRows[date] && statusRows[date].todos);
+    if (list.length || todos.length || isAdmin()) { openDayModal(date); return; }
+    showToast(formatDate(date) + ' 일기나 예정된 할일이 아직 없어요.');
   });
 
   /* ---------- today board (홈: 오늘 단비는 — 단비 프로필 · 할일 · 상태) ---------- */
@@ -765,14 +790,33 @@
     todayLatestPhoto.setAttribute('height', latest ? '875' : '360');
   }
 
-  async function apiFetchStatus() {
+  async function apiFetchAllStatus() {
     var res = await fetch(
-      SUPABASE_URL + '/rest/v1/' + STATUS_TABLE + '?select=*&order=status_date.desc&limit=1',
+      SUPABASE_URL + '/rest/v1/' + STATUS_TABLE + '?select=*&order=status_date.asc',
       { headers: authHeaders() }
     );
     if (!res.ok) throw httpError(res.status);
     var rows = await res.json();
-    return (Array.isArray(rows) && rows.length) ? rows[0] : null;
+    return Array.isArray(rows) ? rows : [];
+  }
+
+  function setStatusRow(row) {
+    if (!row || !row.status_date) return;
+    var prev = statusRows[row.status_date] || {};
+    statusRows[row.status_date] = Object.assign({}, prev, row);
+  }
+
+  /* 오늘 보드에 보여 줄 행: 오늘(KST) 행이 있으면 그것, 없으면 오늘 이전의 가장 최근 행.
+     미래 날짜에 미리 설정한 일정은 오늘 보드로 끌어오지 않는다. */
+  function pickTodayRow() {
+    var today = kstTodayStr();
+    if (statusRows[today]) return statusRows[today];
+    var latest = null;
+    Object.keys(statusRows).forEach(function (d) {
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(d) || d > today) return;
+      if (!latest || d > latest) latest = d;
+    });
+    return latest ? statusRows[latest] : null;
   }
 
   async function apiSaveStatus(payload) {
@@ -785,6 +829,38 @@
     var data = await res.json().catch(function () { return []; });
     if (Array.isArray(data) && data.length) return data[0];
     // 오늘 날짜 행이 아직 없으면 새로 INSERT
+    var ins = await fetch(SUPABASE_URL + '/rest/v1/' + STATUS_TABLE, {
+      method: 'POST',
+      headers: jsonHeaders({ Prefer: 'return=representation' }),
+      body: JSON.stringify([payload])
+    });
+    if (!ins.ok) throw httpError(ins.status);
+    var idata = await ins.json().catch(function () { return []; });
+    return (idata && idata[0]) || payload;
+  }
+
+  /* 날짜별 일정·할일 저장 (v17) — 기존 행이 있으면 todos·updated_at만 PATCH해서
+     intro·기분/컨디션/식욕/산책 라벨을 절대 건드리지 않는다. 행이 없을 때만 기본값으로 새로 INSERT. */
+  async function apiSaveDateTodos(date, todos) {
+    var nowIso = new Date().toISOString();
+    var res = await fetch(SUPABASE_URL + '/rest/v1/' + STATUS_TABLE + '?status_date=eq.' + encodeURIComponent(date), {
+      method: 'PATCH',
+      headers: jsonHeaders({ Prefer: 'return=representation' }),
+      body: JSON.stringify({ todos: todos, updated_at: nowIso })
+    });
+    if (!res.ok) throw httpError(res.status);
+    var data = await res.json().catch(function () { return []; });
+    if (Array.isArray(data) && data.length) return data[0];
+    var payload = {
+      status_date: date,
+      intro: '',
+      mood_label: '',
+      condition_label: '',
+      appetite_label: '',
+      walk_label: '',
+      todos: todos,
+      updated_at: nowIso
+    };
     var ins = await fetch(SUPABASE_URL + '/rest/v1/' + STATUS_TABLE, {
       method: 'POST',
       headers: jsonHeaders({ Prefer: 'return=representation' }),
@@ -860,11 +936,16 @@
 
   async function reloadToday() {
     try {
-      var row = await apiFetchStatus();
-      todayRow = row;
+      var rows = await apiFetchAllStatus();
+      statusRows = {};
+      rows.forEach(function (r) { if (r && r.status_date) statusRows[r.status_date] = r; });
+      statusLoaded = true;
+      todayRow = pickTodayRow();
       todayLoaded = true;
       todayError = false;
       renderToday();
+      renderCalendar();
+      if (dayModalDate && !dayModal.hidden && isAdmin()) { reinitDayTodos(); renderDayModal(); }
       return true;
     } catch (e) {
       if (!todayLoaded) todayError = true;
@@ -922,9 +1003,12 @@
     try {
       var saved = await apiSaveStatus(buildStatusPayload(todos));
       todayRow = saved;
+      setStatusRow(saved);
       todayLoaded = true;
       todayError = false;
       renderToday();
+      renderCalendar();
+      if (dayModalDate && !dayModal.hidden && dayModalDate === saved.status_date) { reinitDayTodos(); renderDayModal(); }
       if (isStar) showToast(todos[idx].important ? '중요 할일로 표시했어요 ⭐' : '중요 표시를 풀었어요.');
       else showToast(todos[idx].done ? '할일 완료! 🐾' : '체크를 풀었어요.');
     } catch (e) {
@@ -986,7 +1070,7 @@
   function closeTodayModal(skipFocus) {
     if (!todayModal) return;
     todayModal.hidden = true;
-    if (modal.hidden && dayModal.hidden && adminModal.hidden) document.body.style.overflow = '';
+    syncBodyScrollLock();
     if (!skipFocus && todayEditReturnFocus && todayEditReturnFocus.focus) todayEditReturnFocus.focus();
     todayEditReturnFocus = null;
   }
@@ -1084,10 +1168,13 @@
     try {
       var saved = await apiSaveStatus(payload);
       todayRow = saved;
+      setStatusRow(saved);
       todayLoaded = true;
       todayError = false;
       closeTodayModal(true);
       renderToday();
+      renderCalendar();
+      if (dayModalDate && !dayModal.hidden && dayModalDate === saved.status_date) { reinitDayTodos(); renderDayModal(); }
       showToast('오늘의 단비를 저장했어요! 🐾');
     } catch (e) {
       if (e && (e.status === 401 || e.status === 403)) {
@@ -1104,14 +1191,113 @@
     }
   });
 
-  /* ---------- day detail modal (달력 날짜 클릭) ---------- */
+  /* ---------- day detail modal (달력 날짜 클릭) — 그날의 일기 + 일정·할일 ---------- */
   var dayModal = document.getElementById('dayModal');
   var dayModalTitle = document.getElementById('dayModalTitle');
   var dayListEl = document.getElementById('dayList');
   var dayAddBtn = document.getElementById('dayAddBtn');
+  var daySchedWrap = document.getElementById('daySchedWrap');
+  var dayDiaryCount = document.getElementById('dayDiaryCount');
+  var dayTodos = [];           // 그날 상세 모달에서 편집 중인 할일 (관리자)
+  var daySaving = false;
+  var dayEditReturnFocus = null;
+  var schedModal = document.getElementById('schedModal');
+  var schedDateInput = document.getElementById('schedDate');
+  var schedEditorEl = document.getElementById('schedEditor');
+  var schedTodos = [];         // 일정 추가 모달에서 편집 중인 할일
+  var schedDate = '';
+  var schedSaving = false;
+  var schedEditReturnFocus = null;
+
+  /* 열려 있는 모달이 하나라도 있으면 본문 스크롤을 잠근다 */
+  function syncBodyScrollLock() {
+    var anyOpen = (modal && !modal.hidden) || (dayModal && !dayModal.hidden) || (todayModal && !todayModal.hidden) ||
+      (adminModal && !adminModal.hidden) || (schedModal && !schedModal.hidden);
+    document.body.style.overflow = anyOpen ? 'hidden' : '';
+  }
+
+  function cloneTodo(t) {
+    return { id: t.id || '', text: t.text || '', done: !!t.done, important: !!t.important };
+  }
+  function blankTodo() { return { id: '', text: '', done: false, important: false }; }
+  function bufferFromStatus(date) {
+    var list = normalizeTodos(statusRows[date] && statusRows[date].todos).map(cloneTodo);
+    if (!list.length) list.push(blankTodo());
+    return list;
+  }
+  function reinitDayTodos() {
+    dayTodos = dayModalDate ? bufferFromStatus(dayModalDate) : [];
+  }
+
+  function schedRowsHTML(todos) {
+    var starSvg = '<svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-star"/></svg>';
+    if (!todos.length) return '<p class="sched-empty">예정된 할일이 없어요. 아래 ‘＋ 할일 추가’로 미리 적어 둘 수 있어요.</p>';
+    return todos.map(function (t, i) {
+      var on = !!t.important;
+      return '<div class="todo-edit-row sched-row" data-row="' + i + '">' +
+        '<label class="todo-edit-check" title="완료 체크"><input type="checkbox" data-sdone' + (t.done ? ' checked' : '') + ' aria-label="' + esc(t.text || ('할일 ' + (i + 1))) + ' 완료"><span class="todo-edit-box" aria-hidden="true">✓</span></label>' +
+        '<input type="text" data-stext maxlength="40" value="' + esc(t.text || '') + '" placeholder="예: 심장사상충 약 먹이기" aria-label="일정 할일 ' + (i + 1) + '">' +
+        '<button type="button" class="todo-edit-star" data-simp="' + i + '" aria-pressed="' + (on ? 'true' : 'false') + '" aria-label="' + (i + 1) + '번째 할일 ' + (on ? '중요 표시 해제' : '중요 표시') + '" title="' + (on ? '중요 표시 해제' : '⭐ 중요 표시 — 오늘 날짜면 노란 띠지와 ‘오늘 단비는’에 올라가요') + '">' + starSvg + '</button>' +
+        '<button type="button" class="todo-edit-del" data-sremove="' + i + '" aria-label="' + (i + 1) + '번째 할일 지우기">×</button>' +
+      '</div>';
+    }).join('');
+  }
+
+  function schedEditorInnerHTML() {
+    return '<div class="sched-rows" data-sched-rows></div>' +
+      '<button class="btn btn-line btn-sm todo-add-btn sched-add-btn" type="button" data-sched-add>＋ 할일 추가</button>' +
+      '<p class="form-error sched-error" data-sched-error role="alert" hidden></p>' +
+      '<div class="sched-save-row">' +
+        '<span class="sched-hint mono">⭐ 중요 · 오늘 날짜면 노란 띠지에 올라가요</span>' +
+        '<button class="btn btn-coral btn-sm sched-save-btn" type="button" data-sched-save>일정 저장</button>' +
+      '</div>';
+  }
+
+  function renderSchedEditor(host, todos) {
+    if (!host) return;
+    var rowsEl = host.querySelector('[data-sched-rows]');
+    if (rowsEl) rowsEl.innerHTML = schedRowsHTML(todos);
+    var addBtn = host.querySelector('[data-sched-add]');
+    if (addBtn) {
+      addBtn.disabled = todos.length >= TODO_MAX;
+      addBtn.textContent = todos.length >= TODO_MAX ? '할일은 최대 ' + TODO_MAX + '개까지' : '＋ 할일 추가';
+    }
+  }
+
+  function schedError(host, msg) {
+    var el = host && host.querySelector('[data-sched-error]');
+    if (!el) return;
+    el.textContent = msg || '';
+    el.hidden = !msg;
+  }
+
+  function daySchedItemHTML(t) {
+    var starSvg = '<svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-star"/></svg>';
+    return '<li class="day-sched-item' + (t.done ? ' is-done' : '') + (t.important ? ' is-important' : '') + '">' +
+      '<span class="todo-box" aria-hidden="true">✓</span>' +
+      '<span class="day-sched-text">' + esc(t.text) + '</span>' +
+      (t.important ? '<span class="todo-star is-static" role="img" aria-label="중요 표시" title="중요한 할일">' + starSvg + '</span>' : '') +
+    '</li>';
+  }
+
+  function daySchedSectionHTML(todos, admin) {
+    var remaining = todos.filter(function (t) { return !t.done; }).length;
+    var countText = todos.length ? (todos.length + '개' + (remaining ? ' · ' + remaining + '개 남음' : ' · 모두 완료')) : '아직 없음';
+    return '<section class="day-sched' + (admin ? ' is-editor' : ' is-readonly') + '" aria-label="일정과 할일">' +
+      '<div class="day-sec-head">' +
+        '<h3 class="day-sec-title"><span aria-hidden="true">📌</span> 일정 · 할일</h3>' +
+        '<span class="day-sec-count mono">' + esc(countText) + '</span>' +
+      '</div>' +
+      (admin
+        ? '<div class="sched-editor" data-sched-editor="day">' + schedEditorInnerHTML() + '</div>'
+        : '<ul class="day-sched-list">' + todos.map(daySchedItemHTML).join('') + '</ul>') +
+    '</section>';
+  }
 
   function openDayModal(date) {
     dayModalDate = date;
+    dayEditReturnFocus = document.activeElement;
+    if (isAdmin()) reinitDayTodos(); else dayTodos = [];
     renderDayModal();
     dayModal.hidden = false;
     dayModal.scrollTop = 0;
@@ -1120,18 +1306,38 @@
   function closeDayModal() {
     dayModal.hidden = true;
     dayModalDate = null;
-    if (modal.hidden && adminModal.hidden) document.body.style.overflow = '';
+    dayTodos = [];
+    syncBodyScrollLock();
+    if (dayEditReturnFocus && dayEditReturnFocus.focus) dayEditReturnFocus.focus();
+    dayEditReturnFocus = null;
   }
   function renderDayModal() {
     if (!dayModalDate) return;
     dayModalTitle.textContent = formatDate(dayModalDate) + ' ' + weekdayOf(dayModalDate);
     var list = entries.filter(function (x) { return x.date === dayModalDate; });
+    var admin = isAdmin();
+    var savedTodos = normalizeTodos(statusRows[dayModalDate] && statusRows[dayModalDate].todos);
+
+    if (daySchedWrap) {
+      if (admin) {
+        daySchedWrap.innerHTML = daySchedSectionHTML(savedTodos, true);
+        renderSchedEditor(daySchedWrap.querySelector('[data-sched-editor]'), dayTodos);
+      } else if (savedTodos.length) {
+        daySchedWrap.innerHTML = daySchedSectionHTML(savedTodos, false);
+      } else {
+        daySchedWrap.innerHTML = '';
+      }
+    }
+
     if (list.length) {
       dayListEl.innerHTML = list.map(cardHTML).join('');
     } else {
-      dayListEl.innerHTML = '<div class="diary-empty day-empty">이 날의 일기가 아직 없어요.<small>관리자로 로그인하면 이 날짜로 일기를 쓸 수 있어요.</small></div>';
+      dayListEl.innerHTML = '<div class="diary-empty day-empty">이 날의 일기가 아직 없어요.<small>' +
+        (admin ? '아래 ‘+ 이 날 일기도 쓰기’로 이 날짜의 일기를 쓸 수 있어요.' : '관리자로 로그인하면 이 날짜로 일기를 쓸 수 있어요.') +
+      '</small></div>';
     }
-    dayAddBtn.hidden = !isAdmin();
+    if (dayDiaryCount) dayDiaryCount.textContent = list.length ? list.length + '편' : '';
+    dayAddBtn.hidden = !admin;
   }
   Array.prototype.forEach.call(document.querySelectorAll('[data-close-day]'), function (b) {
     b.addEventListener('click', closeDayModal);
@@ -1146,6 +1352,180 @@
     formCancelDay = d;
     closeDayModal();
     openModal(null, d);
+  });
+
+  /* ---------- 일정 편집기 동작 (그날 상세 모달 + 일정 추가 모달 공용) ---------- */
+  function schedBufferOf(which) { return which === 'day' ? dayTodos : schedTodos; }
+  function schedHostOf(which) {
+    return which === 'day' ? (daySchedWrap && daySchedWrap.querySelector('[data-sched-editor]')) : schedEditorEl;
+  }
+  function schedDateOf(which) { return which === 'day' ? dayModalDate : schedDate; }
+
+  function handleSchedEditorInput(which, ev) {
+    var host = schedHostOf(which);
+    var buf = schedBufferOf(which);
+    var rowEl = ev.target.closest('.sched-row');
+    if (!rowEl) return;
+    var i = Number(rowEl.getAttribute('data-row'));
+    if (!buf[i]) return;
+    if (ev.target.matches('[data-stext]')) buf[i].text = ev.target.value;
+    if (ev.target.matches('[data-sdone]')) buf[i].done = ev.target.checked;
+    schedError(host, '');
+  }
+
+  function handleSchedEditorClick(which, ev) {
+    var host = schedHostOf(which);
+    var buf = schedBufferOf(which);
+    if (!host) return;
+    var starBtn = ev.target.closest('[data-simp]');
+    if (starBtn) {
+      var si = Number(starBtn.getAttribute('data-simp'));
+      if (buf[si]) {
+        buf[si].important = !buf[si].important;
+        renderSchedEditor(host, buf);
+        var again = host.querySelector('[data-simp="' + si + '"]');
+        if (again) again.focus();
+      }
+      return;
+    }
+    var rm = ev.target.closest('[data-sremove]');
+    if (rm) {
+      var i = Number(rm.getAttribute('data-sremove'));
+      buf.splice(i, 1);
+      if (!buf.length) buf.push(blankTodo());
+      renderSchedEditor(host, buf);
+      return;
+    }
+    var add = ev.target.closest('[data-sched-add]');
+    if (add) {
+      if (buf.length >= TODO_MAX) return;
+      buf.push(blankTodo());
+      renderSchedEditor(host, buf);
+      var inputs = host.querySelectorAll('[data-stext]');
+      if (inputs.length) inputs[inputs.length - 1].focus();
+      return;
+    }
+    var save = ev.target.closest('[data-sched-save]');
+    if (save) saveSchedBuffer(which, save);
+  }
+
+  function collectSchedTodos(buf) {
+    var out = [];
+    buf.forEach(function (t) {
+      var text = String(t.text || '').replace(/\s+/g, ' ').trim();
+      if (!text) return;
+      out.push({
+        id: t.id || ('n' + Math.random().toString(36).slice(2, 7)),
+        text: text.slice(0, 40),
+        done: !!t.done,
+        important: !!t.important
+      });
+    });
+    return out;
+  }
+
+  async function saveSchedBuffer(which, btn) {
+    var isDay = which === 'day';
+    var date = schedDateOf(which);
+    var host = schedHostOf(which);
+    if (!date || !host) return;
+    if (!isAdmin()) { openAdminModal(); return; }
+    if ((isDay && daySaving) || (!isDay && schedSaving)) return;
+    schedError(host, '');
+    var todos = collectSchedTodos(schedBufferOf(which));
+    var existing = statusRows[date];
+    if (!todos.length && !existing) { schedError(host, '할일을 한 개 이상 적어 주세요.'); return; }
+    if (todos.length > TODO_MAX) { schedError(host, '할일은 최대 ' + TODO_MAX + '개까지 넣을 수 있어요.'); return; }
+
+    var session = await freshAdminSession();
+    if (!session) return;
+
+    if (isDay) daySaving = true; else schedSaving = true;
+    var prevHTML = btn ? btn.innerHTML : '';
+    if (btn) { btn.disabled = true; btn.textContent = '저장 중...'; }
+    try {
+      var saved = await apiSaveDateTodos(date, todos);
+      setStatusRow(saved);
+      if (!statusLoaded) {
+        if (date === kstTodayStr()) { todayRow = statusRows[date]; todayLoaded = true; todayError = false; }
+      } else {
+        todayRow = pickTodayRow();
+      }
+      renderToday();        // ‘오늘 단비는’ + 노란 띠지 즉시 갱신
+      renderCalendar();     // 달력 배지 즉시 갱신
+      var cleared = !todos.length;
+      var doneMsg = cleared ? formatDate(date) + ' 일정을 비웠어요.' : formatDate(date) + ' 일정을 저장했어요! 📌';
+      if (isDay) {
+        dayTodos = bufferFromStatus(date);
+        if (dayModalDate === date && !dayModal.hidden) renderDayModal();
+        showToast(doneMsg);
+      } else {
+        schedTodos = bufferFromStatus(date);
+        closeSchedModal(true);
+        if (dayModalDate === date && !dayModal.hidden) { reinitDayTodos(); renderDayModal(); }
+        jumpCalendarToDate(date);
+        showToast(doneMsg);
+      }
+    } catch (e) {
+      if (e && (e.status === 401 || e.status === 403)) {
+        clearAuthSession();
+        updateAdminUI();
+        renderDiary();
+        showToast('관리자 로그인이 만료됐어요. 다시 로그인해 주세요.');
+      } else {
+        schedError(host, '저장에 실패했어요. 잠시 후 다시 시도해 주세요.');
+      }
+    } finally {
+      if (isDay) daySaving = false; else schedSaving = false;
+      if (btn) { btn.disabled = false; btn.innerHTML = prevHTML; }
+    }
+  }
+
+  ['input', 'change'].forEach(function (evName) {
+    schedEditorEl.addEventListener(evName, function (ev) { handleSchedEditorInput('sched', ev); });
+    if (daySchedWrap) daySchedWrap.addEventListener(evName, function (ev) { handleSchedEditorInput('day', ev); });
+  });
+  schedEditorEl.addEventListener('click', function (ev) { handleSchedEditorClick('sched', ev); });
+  if (daySchedWrap) daySchedWrap.addEventListener('click', function (ev) { handleSchedEditorClick('day', ev); });
+
+  /* ---------- pre-schedule modal (관리자: 날짜 골라 일정·할일 미리 설정) ---------- */
+  function openSchedModal(presetDate) {
+    if (!isAdmin()) { openAdminModal(); return; }
+    schedEditReturnFocus = document.activeElement;
+    schedDate = presetDate || kstTodayStr();
+    schedDateInput.value = schedDate;
+    schedTodos = bufferFromStatus(schedDate);
+    renderSchedEditor(schedEditorEl, schedTodos);
+    schedError(schedEditorEl, '');
+    schedModal.hidden = false;
+    schedModal.scrollTop = 0;
+    document.body.style.overflow = 'hidden';
+    window.setTimeout(function () {
+      var firstInput = schedEditorEl.querySelector('[data-stext]');
+      if (firstInput) firstInput.focus();
+    }, 60);
+  }
+  function closeSchedModal(skipFocus) {
+    if (!schedModal) return;
+    schedModal.hidden = true;
+    syncBodyScrollLock();
+    if (!skipFocus && schedEditReturnFocus && schedEditReturnFocus.focus) schedEditReturnFocus.focus();
+    schedEditReturnFocus = null;
+  }
+  if (calSchedAddBtn) calSchedAddBtn.addEventListener('click', function () { openSchedModal(kstTodayStr()); });
+  Array.prototype.forEach.call(document.querySelectorAll('[data-close-sched]'), function (b) {
+    b.addEventListener('click', function () { closeSchedModal(); });
+  });
+  schedModal.addEventListener('mousedown', function (ev) {
+    if (ev.target === schedModal) closeSchedModal();
+  });
+  schedDateInput.addEventListener('change', function () {
+    var v = schedDateInput.value;
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(v)) return;
+    schedDate = v;
+    schedTodos = bufferFromStatus(schedDate);
+    renderSchedEditor(schedEditorEl, schedTodos);
+    schedError(schedEditorEl, '');
   });
 
   /* ---------- mobile binder pager (성분표 ↔ 폴라로이드) ---------- */
@@ -1450,14 +1830,14 @@
     cutoutProcessing = false;
     revokeVideoPreview();
     if (opts && opts.skipReturn) {
-      if (adminModal.hidden && dayModal.hidden) document.body.style.overflow = '';
+      syncBodyScrollLock();
       return;
     }
     var backDate = formCancelDay;
     formReturnDate = null;
     formCancelDay = null;
     if (backDate) { openDayModal(backDate); return; }
-    if (adminModal.hidden && dayModal.hidden) document.body.style.overflow = '';
+    syncBodyScrollLock();
     if (lastFocus && lastFocus.focus) lastFocus.focus();
   }
   Array.prototype.forEach.call(document.querySelectorAll('[data-open-modal]'), function (b) {
@@ -1999,7 +2379,7 @@
   }
   function closeAdminModal() {
     adminModal.hidden = true;
-    if (modal.hidden && dayModal.hidden) document.body.style.overflow = '';
+    syncBodyScrollLock();
   }
   Array.prototype.forEach.call(document.querySelectorAll('[data-close-admin]'), function (b) {
     b.addEventListener('click', closeAdminModal);
@@ -2012,6 +2392,7 @@
     if (!adminModal.hidden) { closeAdminModal(); return; }
     if (!todayModal.hidden) { closeTodayModal(); return; }
     if (!modal.hidden) { closeModal(); return; }
+    if (schedModal && !schedModal.hidden) { closeSchedModal(); return; }
     if (!dayModal.hidden) closeDayModal();
   });
 
@@ -2086,8 +2467,10 @@
     });
     adminBtn.textContent = loggedIn ? '로그아웃' : '관리자';
     adminBtn.setAttribute('aria-label', loggedIn ? '관리자 로그아웃' : '관리자 로그인');
+    if (!loggedIn && schedModal && !schedModal.hidden) closeSchedModal(true);
     if (dayModalDate && !dayModal.hidden) {
       dayAddBtn.hidden = !loggedIn;
+      if (loggedIn) reinitDayTodos(); else dayTodos = [];
       renderDayModal();
     }
     renderToday();

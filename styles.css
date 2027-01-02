@@ -1650,3 +1650,88 @@ button.todo-star:focus-visible{outline:3px solid var(--sky-deep); outline-offset
   .foot-qr-cap{font-size:7px; letter-spacing:.05em}
   .foot-qr-vol{font-size:6px}
 }
+
+/* =====================================================================
+   v17) 달력 일정 배지 · 그날 일정/할일 미리 설정 (dear_danbi_status)
+   ===================================================================== */
+.cal-top{position:relative}
+.cal-sched-add{
+  position:absolute; right:0; top:50%; transform:translateY(-50%);
+  padding:6px 12px; font-size:11px; line-height:1.2; white-space:nowrap;
+  background:var(--yellow); box-shadow:2px 2px 0 var(--ink);
+}
+.cal-sched-add:hover{transform:translateY(-50%) translate(-1px,-1px)}
+.cal-cell.has-todo:not(.has-entry){background:#FFF8DC; border:1.5px solid var(--ink); box-shadow:3px 3px 0 #F2C94C}
+.cal-sched{display:inline-flex; align-items:center; gap:3px; max-width:100%; min-width:0; align-self:flex-start}
+.cal-sched-pill{
+  display:inline-flex; align-items:center; gap:3px; max-width:100%;
+  padding:0 5px; border:1.5px solid var(--ink); border-radius:999px;
+  background:var(--yellow); color:var(--ink); box-shadow:1.5px 1.5px 0 var(--ink);
+  font-family:var(--font-mono); font-size:9.5px; font-weight:700; line-height:1.45; white-space:nowrap;
+}
+.cal-sched-word{font-family:var(--font-grotesk); font-size:8.5px; letter-spacing:.02em}
+.cal-sched-pill b{font-weight:700}
+.cal-sched-pill.is-all-done{background:#F0E8CC; color:#6C7A85; box-shadow:1.5px 1.5px 0 rgba(30,36,43,.35)}
+.cal-sched-star{display:inline-grid; place-items:center; width:11px; height:11px; flex-shrink:0}
+.cal-sched-star svg{display:block; width:100%; height:100%; fill:var(--yellow); stroke:var(--ink); stroke-width:2; stroke-linejoin:round; filter:drop-shadow(1px 1px 0 rgba(30,36,43,.3))}
+.cal-sched-ttl{
+  display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; width:100%; min-width:0;
+  font-family:var(--font-hand); font-weight:700; font-size:12.5px; line-height:1.12; color:var(--ink-2); word-break:keep-all; text-align:left;
+}
+
+/* 그날 상세 모달 — 일정·할일 섹션 */
+.day-sched-wrap{margin:0 14px 6px}
+.day-sched-wrap:empty{display:none}
+.day-sched{margin:0; padding:12px 12px 11px; border:2px solid var(--ink); border-radius:14px; background:#FFF9E3; box-shadow:4px 4px 0 #F2C94C}
+.day-sched.is-readonly{box-shadow:3px 3px 0 #F2C94C}
+.day-sec-head{display:flex; align-items:center; justify-content:space-between; gap:8px; margin:0 0 8px; padding:0 2px}
+.day-sec-title{margin:0; display:flex; align-items:center; gap:5px; font-family:var(--font-hand); font-weight:700; font-size:22px; line-height:1.1; letter-spacing:-.01em}
+.day-sec-title > span{font-size:15px; line-height:1}
+.day-sec-count{font-family:var(--font-mono); font-size:9px; letter-spacing:.05em; color:var(--ink-2); white-space:nowrap; padding:2px 7px; border-radius:999px; background:#FFFDF2; border:1.5px solid #E2CBA0}
+.day-sec-count:empty{display:none}
+.day-diary-head{padding:0 15px; margin:4px 0 -6px}
+.day-diary-head:empty{display:none}
+.day-sched-list{list-style:none; margin:0; padding:0; display:grid; gap:6px}
+.day-sched-item{
+  display:flex; align-items:center; gap:8px; min-width:0; padding:4px 2px 5px;
+  font-family:var(--font-hand); font-weight:700; font-size:18px; line-height:1.2; color:var(--ink);
+  border-bottom:1.5px dashed rgba(104,119,132,.34);
+}
+.day-sched-item:last-child{border-bottom:0; padding-bottom:2px}
+.day-sched-item.is-done{color:#71808C}
+.day-sched-item.is-done .todo-box{background:var(--coral); color:#fff; border-color:var(--ink)}
+.day-sched-item.is-done .day-sched-text{text-decoration:line-through; text-decoration-thickness:1.5px; text-decoration-color:rgba(30,36,43,.4)}
+.day-sched-text{min-width:0; word-break:keep-all}
+.day-sched-item .todo-star{width:19px; height:19px}
+
+/* 일정 편집기 (그날 상세 모달 + 일정 추가 모달 공용) */
+.sched-editor{display:block}
+.sched-rows{display:grid; grid-template-columns:minmax(0,1fr); gap:7px; margin-bottom:8px}
+.sched-empty{margin:0; padding:6px 4px; font-family:var(--font-hand); font-weight:700; font-size:16px; color:var(--muted)}
+.sched-error{margin:8px 0 0}
+.sched-save-row{display:flex; align-items:center; justify-content:space-between; gap:8px; margin-top:10px; flex-wrap:wrap}
+.sched-hint{font-size:8.5px; letter-spacing:.03em; color:var(--muted); line-height:1.4}
+.sched-save-btn{padding:8px 13px; font-size:12px; box-shadow:3px 3px 0 var(--ink); white-space:nowrap}
+.modal-sched{width:min(560px, 100%)}
+.sched-date-field input[type=date]{max-width:220px}
+.day-sched .sched-rows .todo-edit-row input[type=text]{background:#FFFEFB}
+
+@media (max-width: 760px){
+  .cal-top{flex-wrap:wrap}
+  .cal-sched-add{position:static; transform:none; margin:2px auto 0; padding:5px 10px; font-size:10.5px; box-shadow:2px 2px 0 var(--ink)}
+  .cal-sched-add:hover{transform:none}
+  .cal-cell.has-todo:not(.has-entry){box-shadow:2px 2px 0 #F2C94C}
+  .cal-sched{gap:2px; justify-content:center}
+  .cal-sched-pill{padding:0 3px; font-size:7.5px; line-height:1.5; gap:2px; box-shadow:1px 1px 0 var(--ink); border-width:1px}
+  .cal-sched-word{display:none}
+  .cal-sched-star{width:8px; height:8px}
+  .cal-sched-ttl{font-size:8.5px; line-height:1.08; text-align:center; word-break:break-all}
+  .modal-sched{padding:16px 12px 12px}
+  .day-sched-wrap{margin:0 10px 6px}
+  .day-sched{padding:10px 9px 10px; border-radius:12px; box-shadow:3px 3px 0 #F2C94C}
+  .day-sec-title{font-size:20px}
+  .day-diary-head{padding:0 11px; margin:4px 0 -6px}
+  .day-sched-item{font-size:16px; gap:7px}
+  .day-sched-item .todo-star{width:17px; height:17px}
+  .sched-hint{font-size:8px}
+}
